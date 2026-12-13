@@ -935,9 +935,9 @@ function renderOverview() {
     </div>
     <div class="ov-actions">
       <button type="button" class="tbtn play" id="ovGoColl">Xem tình huống Va chạm 3D Unity (Trước ⇄ Sau)</button>
-      <a class="tbtn" href="https://breaks-hat-appliances-sperm.trycloudflare.com/eval" style="text-decoration:none">Mở Tập Test: Song song 2 Trạng thái (/eval)</a>
-      <a class="tbtn" href="https://breaks-hat-appliances-sperm.trycloudflare.com/canary" style="text-decoration:none">Xem Video MP4 Unity Trước / Sau (/canary)</a>
-      <a class="tbtn" href="https://breaks-hat-appliances-sperm.trycloudflare.com/annotate" style="text-decoration:none">Gán nhãn Xung đột tay (/annotate)</a>
+      <a class="tbtn" href="https://darwin-layout-pasta-ambassador.trycloudflare.com/eval" style="text-decoration:none">Mở Tập Test: Song song 2 Trạng thái (/eval)</a>
+      <a class="tbtn" href="https://darwin-layout-pasta-ambassador.trycloudflare.com/canary" style="text-decoration:none">Xem Video MP4 Unity Trước / Sau (/canary)</a>
+      <a class="tbtn" href="https://darwin-layout-pasta-ambassador.trycloudflare.com/annotate" style="text-decoration:none">Gán nhãn Xung đột tay (/annotate)</a>
     </div>`;
   const pick = (cat) => { const e = S.demoItems.find((x) => x.category === cat) || S.list.find((x) => x.category === cat); closeSheet(); if (e) loadEpisode(e.id, 0, true); };
   $('#ovGoColl')?.addEventListener('click', () => pick('collision'));
