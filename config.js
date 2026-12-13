@@ -1,5 +1,5 @@
 // API host of the demo (the page itself is static on GitHub Pages)
-window.VN_API_ORIGIN = 'https://vdrisafe.tail9f57cd.ts.net';
+window.VN_API_ORIGIN = 'https://breaks-hat-appliances-sperm.trycloudflare.com';
 (() => {
   const fix = (u) => {
     const s = u instanceof URL ? u.href : u;
