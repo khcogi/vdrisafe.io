@@ -968,7 +968,7 @@ class ModelBank {
     const loader = new GLTFLoader();
     await Promise.all(MODEL_KEYS.map(async (key) => {
       try {
-        const gltf = await loader.loadAsync(`/static/models/${key}.glb`);
+        const gltf = await loader.loadAsync(`/vdrisafe.io/static/models/${key}.glb`);
         const parts = glbToParts(gltf.scene);
         this.templates.set(key, { parts, ghostGeo: buildGhostGeometryFromParts(parts), isGlb: true });
       } catch (e) {
