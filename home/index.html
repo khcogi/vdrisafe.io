@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="../config.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../static/theme.js"></script>
+<link rel="stylesheet" href="../static/theme.css?v=3">
+<title>VDriSafe · Trang chủ</title>
+<link rel="icon" href="../static/logo.svg" type="image/svg+xml">
+<style>
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, 'Segoe UI', sans-serif; color: var(--text); background: var(--bg); }
+.hero { background: #0f172a; color: #e6ebf2; }
+.hero-in { max-width: 1040px; margin: 0 auto; padding: 18px 16px 22px; display: grid; grid-template-columns: minmax(220px, 360px) 1fr; gap: 20px; align-items: center; }
+.hero canvas { width: 100%; aspect-ratio: 1 / 1; display: block; }
+.hero h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.01em; }
+.hero p { margin: 0 0 8px; color: #aab6c6; max-width: 52ch; }
+.facts { font: 12px/1.4 ui-monospace, Consolas, monospace; color: #8fa0b5; }
+main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cards a { display: block; height: 100%; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: inherit; text-decoration: none; }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 13px; }
+@media (max-width: 640px) { .hero-in { grid-template-columns: 1fr; } .hero canvas { max-width: 240px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-in">
+  <canvas id="logo" role="img" aria-label="Logo VDriSafe xoay 3D"></canvas>
+  <div>
+    <h1>VDriSafe</h1>
+    <p>Dự đoán xung đột 4D chỉ từ cảm biến, kèm phản ứng theo vật lý thật của xe. Mô phỏng và video thật được xem lại trên cùng một sơ đồ dữ liệu.</p>
+    <p class="facts" id="facts"></p>
+  </div>
+</div></header>
+<main>
+  <ul class="cards" id="cards">
+    <li><a href="/vdrisafe-demo/"><b>Trình diễn</b><span>Phát lại từng tình huống: hai cột Không can thiệp và Có xử lý, góc 360 độ và dashcam.</span></a></li>
+    <li class="local-only"><a href="https://vdrisafe.tail9f57cd.ts.net/annotate"><b>Gán nhãn</b><span>Gán tay điểm xung đột và biểu hiện nguy cơ cho từng tình huống.</span></a></li>
+    <li class="local-only"><a href="/vdrisafe-demo/truc-tiep/"><b>Dashcam → 3D/4D</b><span>Video dashcam thật chạy từng khung qua 3D, dự đoán và phản ứng. Chỉ chạy trên máy này.</span></a></li>
+    <li class="local-only"><a href="https://vdrisafe.tail9f57cd.ts.net/eval"><b>Tập test</b><span>So sánh Trước / Sau xử lý trên tập test.</span></a></li>
+    <li class="local-only"><a href="https://vdrisafe.tail9f57cd.ts.net/canary"><b>Canary</b><span>Kiểm định vật lý bằng video Unity trước và sau xử lý.</span></a></li>
+    <li class="local-only"><a href="https://vdrisafe.tail9f57cd.ts.net/pipeline"><b>Dữ liệu</b><span>Các bước từ cảnh mô phỏng đến phản ứng, số tình huống theo tập chia.</span></a></li>
+    <li><a href="/m"><b>Bản điện thoại</b><span>Cùng nội dung trình diễn, bố cục dọc cho màn hình nhỏ.</span></a></li>
+  </ul>
+</main>
+<script type="module">
+import { mountLogo } from '../static/logo3d.js';
+mountLogo(document.getElementById('logo'));
+// every number on this page comes from the API (/health, /overview), none is typed here
+Promise.all([fetch('/api/v1/health').then((r) => r.json()), fetch('/api/v1/overview').then((r) => r.json()).catch(() => null)]).then(([h, o]) => {
+  const t = [];
+  if (h.lidar) t.push(`LiDAR ${h.lidar.beams} tia, ${h.lidar.hz} Hz, tầm ${h.lidar.range_m} m`);
+  if (o && o.counts) t.push(`${o.counts.all} tình huống trong nguồn ${h.source}`);
+  document.getElementById('facts').textContent = t.join(' · ');
+  if (h.public_mode) document.querySelectorAll('.local-only').forEach((e) => e.remove());
+}).catch(() => {});
+</script>
+<script src="../static/nav.js"></script>
+</body>
+</html>

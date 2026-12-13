@@ -2,10 +2,10 @@
 // Replaces each page's own link row. Local-only pages are hidden on a public server.
 (() => {
   const PAGES = [
-    ['/', 'Trình diễn'], ['/annotate', 'Gán nhãn', 1], ['/truc-tiep', 'Dashcam → 3D/4D', 1],
-    ['/eval', 'Tập test', 1], ['/canary', 'Canary', 1], ['/pipeline', 'Dữ liệu', 1],
-    ['/xu-ly', 'Cách xe xử lý'],
-    ['/dashcam-ca', 'Ca dashcam'],
+    ['/vdrisafe-demo/', 'Trình diễn'], ['https://vdrisafe.tail9f57cd.ts.net/annotate', 'Gán nhãn', 1], ['/vdrisafe-demo/truc-tiep/', 'Dashcam → 3D/4D', 1],
+    ['https://vdrisafe.tail9f57cd.ts.net/eval', 'Tập test', 1], ['https://vdrisafe.tail9f57cd.ts.net/canary', 'Canary', 1], ['https://vdrisafe.tail9f57cd.ts.net/pipeline', 'Dữ liệu', 1],
+    ['/vdrisafe-demo/xu-ly/', 'Cách xe xử lý'],
+    ['/vdrisafe-demo/dashcam-ca/', 'Ca dashcam'],
   ];
   const THEME_KEY = 'vdrisafe-theme';
   const SUN_SVG = '<svg class="sn-theme-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
@@ -45,7 +45,7 @@ header:has(>.site-nav){flex-wrap:wrap}`;
   nav.className = 'site-nav';
   nav.setAttribute('aria-label', 'Trang');
   const here = location.pathname.replace(/\/$/, '') || '/';
-  nav.innerHTML = '<a class="sn-brand" href="https://vdrisafe.tail9f57cd.ts.net/home" aria-label="Trang chủ VDriSafe"' + (here === '/home' ? ' aria-current="page"' : '') + '><img src="./static/logo.svg" alt="" width="20" height="20">VDriSafe</a>'
+  nav.innerHTML = '<a class="sn-brand" href="/vdrisafe-demo/home/" aria-label="Trang chủ VDriSafe"' + (here === '/home' ? ' aria-current="page"' : '') + '><img src="./static/logo.svg" alt="" width="20" height="20">VDriSafe</a>'
     + PAGES.map(([h, t, lo]) => `<a class="sn${lo ? ' local-only' : ''}" href="${h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('');
 
   const themeBtn = document.createElement('button');
