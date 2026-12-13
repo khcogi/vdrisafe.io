@@ -37,16 +37,16 @@ function qs(params) {
 }
 
 // Point-cloud level of detail follows the measured link: a remote viewer (GitHub Pages / tunnel) starts with the
-// light 'phone' sweep (~55 KB) and moves up to 'desktop' (~450 KB) only when frames arrive fast enough.
+// light 'web' sweep (16 k points incl. road, ~110 KB) and moves up to 'desktop' (~450 KB) only when frames arrive fast enough.
 const LOD = {
-  cur: globalThis.VN_API_ORIGIN ? 'phone' : 'desktop', fast: 0, slow: 0,
+  cur: globalThis.VN_API_ORIGIN ? 'web' : 'desktop', fast: 0, slow: 0,
   note(lod, bytes, ms) {
-    if (lod === 'phone') {
+    if (lod !== 'desktop') {
       this.fast = bytes / Math.max(ms, 1) > 3000 && ms < 120 ? this.fast + 1 : 0;   // > 3 MB/s and low latency
       if (this.fast >= 8) { this.cur = 'desktop'; this.fast = 0; }
     } else {
       this.slow = ms > 250 ? this.slow + 1 : 0;
-      if (this.slow >= 3) { this.cur = 'phone'; this.slow = 0; }
+      if (this.slow >= 3) { this.cur = 'web'; this.slow = 0; }
     }
   },
 };
