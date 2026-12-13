@@ -1,0 +1,354 @@
+/*
+ * theme.css — Shared light / dark palette tokens for every VDriSafe demo page.
+ * Load right after /static/theme.js in <head> and before page-specific stylesheets.
+ *
+ * Uses :root[data-theme="..."] (specificity 0,2,0) so theme tokens cleanly override
+ * any legacy :root (0,1,0) declarations in style.css, xu_ly.css, or inline <style>.
+ * All text/background pairs meet WCAG AA (>= 4.5:1) in both light and dark themes.
+ */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Shared console / dashboard tokens (eval, xu_ly, canary, annotate, truc-tiep, dashcam_ca) */
+  --bg: #e9ebee;
+  --panel: #ffffff;
+  --panel2: #eef0f2;
+  --line: #c4cbd4;
+  --line-soft: #d9dde2;
+  --text: #1d2228;
+  --muted: #5a636e;
+  --accent: #1f5fbf;
+  --accent-strong: #1f5fbf;
+  --accent-text: #1f5fbf;
+  --ok: #216e26;
+  --warn: #8a5100;
+  --bad: #c62828;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Semantic surfaces, borders, and foreground text (contrast >= 5.2:1) */
+  --ok-bg: #e6f2e7;
+  --ok-border: #256f29;
+  --ok-text: #166534;
+  --warn-bg: #fdf1dc;
+  --warn-border: #b45309;
+  --warn-text: #8a5100;
+  --bad-bg: #fbe9e9;
+  --bad-border: #c62828;
+  --bad-text: #a61b1b;
+  --info-bg: #e7eef9;
+  --info-border: #1f5fbf;
+  --info-text: #1a4b99;
+  --sel-bg: #e7eef9;
+  --adv-bg: #f0f5fc;
+  --adv-border: #93b4e0;
+  --chip-bg: #eef2f6;
+  --chip-border: #c4cbd4;
+  --canvas-bg: #ffffff;
+  --canvas-grid: #e2e6ec;
+  --scene-canvas: #090d12;
+
+  /* Public main replay page tokens (style.css) */
+  --paper: #f6f7f8;
+  --paper-2: #eef0f2;
+  --paper-3: #ffffff;
+  --elev: #ffffff;
+  --ink: #1d2228;
+  --ink-2: #5a636e;
+  --rule: #b9c0c8;
+  --rule-2: #d9dde2;
+  --red: #c62828;
+  --red-bg: #fbe9e9;
+  --red-text: #a61b1b;
+  --yellow: #8a5100;
+  --yellow-bg: #fdf1dc;
+  --green: #256f29;
+  --green-bg: #e6f2e7;
+  --blue: #1f5fbf;
+  --blue-strong: #1f5fbf;
+  --blue-bg: #e7eef9;
+  --hidden: #6f7781;
+  --scene: #26303d;
+  --scene-ink: #e2e8f0;
+  --scene-ink-2: #a5b1bf;
+  --scene-rule: #414d5c;
+  --ego: #6aa5e0;
+  --shadow: 0 6px 20px rgba(20, 24, 30, 0.14);
+  --glass: rgba(24, 31, 40, 0.88);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Shared console / dashboard tokens (matches existing eval.html / xu_ly.css palette) */
+  --bg: #0d1117;
+  --panel: #151b23;
+  --panel2: #1c2430;
+  --line: #2a3545;
+  --line-soft: #1e293b;
+  --text: #e6edf3;
+  --muted: #8b9bb0;
+  --accent: #3b82f6;
+  --accent-strong: #2563eb;
+  --accent-text: #60a5fa;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Semantic surfaces, borders, and foreground text (contrast >= 6.0:1) */
+  --ok-bg: #0f2918;
+  --ok-border: #166534;
+  --ok-text: #86efac;
+  --warn-bg: #291d0a;
+  --warn-border: #92400e;
+  --warn-text: #fcd34d;
+  --bad-bg: #2b1114;
+  --bad-border: #991b1b;
+  --bad-text: #fca5a5;
+  --info-bg: #0f1d38;
+  --info-border: #264266;
+  --info-text: #93c5fd;
+  --sel-bg: #17263d;
+  --adv-bg: #101a28;
+  --adv-border: #264266;
+  --chip-bg: #0b121d;
+  --chip-border: #253348;
+  --canvas-bg: #090d12;
+  --canvas-grid: #1e2633;
+  --scene-canvas: #090d12;
+
+  /* Public main replay page tokens (style.css) adapted for dark mode */
+  --paper: #151b23;
+  --paper-2: #1c2430;
+  --paper-3: #222c3a;
+  --elev: #1e2734;
+  --ink: #e6edf3;
+  --ink-2: #8b9bb0;
+  --rule: #334155;
+  --rule-2: #263141;
+  --red: #dc2626;
+  --red-bg: #2b1114;
+  --red-text: #fca5a5;
+  --yellow: #fbbf24;
+  --yellow-bg: #291d0a;
+  --green: #4ade80;
+  --green-bg: #0f2918;
+  --blue: #60a5fa;
+  --blue-strong: #2563eb;
+  --blue-bg: #14233b;
+  --hidden: #8b9bb0;
+  --scene: #121821;
+  --scene-ink: #e6edf3;
+  --scene-ink-2: #9fb0c5;
+  --scene-rule: #334155;
+  --ego: #6aa5e0;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --glass: rgba(13, 17, 23, 0.90);
+}
+
+/* ----------------------------------------------------------------
+ * Cross-page compatibility overrides for hard-coded rules in
+ * style.css, page.css, home.html, and xu_ly.css.
+ * ---------------------------------------------------------------- */
+
+/* style.css: elements that pair background: var(--ink) with #fff in light mode */
+:root[data-theme="dark"] .brand-mark,
+:root[data-theme="dark"] .story li.on .sn {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+:root[data-theme="dark"] .vm button[aria-pressed="true"] {
+  background: var(--blue-strong);
+  color: #ffffff;
+  border-color: var(--blue-strong);
+}
+
+:root[data-theme="dark"] .sheet {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+/* page.css & home.html: plain light info pages adapted cleanly to dark mode */
+:root[data-theme="dark"] body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .lead,
+:root[data-theme="dark"] .muted {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .card:not(.status-error) {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .card p {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .stages > .stage {
+  background: var(--panel);
+  border-color: var(--line);
+  border-top-color: var(--blue);
+}
+
+:root[data-theme="dark"] .stages > .stage::before {
+  background: var(--text);
+  color: var(--bg);
+}
+
+:root[data-theme="dark"] .stages > .stage p {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .stages > .stage .n {
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .tbl-wrap table {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .tbl-wrap thead th,
+:root[data-theme="dark"] .tbl-wrap tr:not(:has(td)) > th {
+  background: var(--panel2);
+  color: var(--text);
+  border-bottom-color: var(--line);
+}
+
+:root[data-theme="dark"] .tbl-wrap td {
+  border-bottom-color: var(--line-soft);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .cards a {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .cards a:hover {
+  border-color: var(--blue);
+}
+
+:root[data-theme="dark"] .cards a span {
+  color: var(--muted);
+}
+
+/* xu_ly.css: dark-hardcoded pills, borders, alert cards, and SVG canvas adapted to light mode */
+:root[data-theme="light"] .pill.live {
+  color: var(--ok-text);
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+}
+
+:root[data-theme="light"] .pill.warn {
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+:root[data-theme="light"] .pill.bad {
+  color: var(--bad-text);
+  border-color: var(--bad-border);
+  background: var(--bad-bg);
+}
+
+:root[data-theme="light"] .status-error {
+  border-color: var(--bad-border);
+  border-left-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+
+:root[data-theme="light"] .chain-metric {
+  border-top-color: var(--line-soft);
+}
+
+:root[data-theme="light"] .tbl-wrap table tbody th,
+:root[data-theme="light"] .tbl-wrap table tbody td {
+  border-bottom-color: var(--line-soft);
+}
+
+:root[data-theme="light"] .risk-figs .fig.alarm {
+  border-color: var(--bad-border);
+  background: var(--bad-bg);
+}
+
+:root[data-theme="light"] .risk-figs .fig.alarm .fv {
+  color: var(--bad-text);
+}
+
+:root[data-theme="light"] .risk-figs .fig.warn {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+:root[data-theme="light"] .risk-figs .fig.warn .fv {
+  color: var(--warn-text);
+}
+
+:root[data-theme="light"] .chosen-tag {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+:root[data-theme="light"] .topdown-svg {
+  background: var(--canvas-bg);
+}
+
+:root[data-theme="light"] .svg-grid-line {
+  stroke: var(--canvas-grid);
+}
+
+:root[data-theme="light"] .svg-actor-node,
+:root[data-theme="light"] .svg-actor-node-primary {
+  fill: var(--canvas-bg);
+}
+
+:root[data-theme="light"] .svg-label {
+  stroke: var(--canvas-bg);
+}
+
+:root[data-theme="dark"] .chain-num {
+  color: var(--accent-text);
+}
+
+/* Mobile layout (<= 640px): keep shared top navigation bar scrollable inside its own box */
+@media (max-width: 640px) {
+  header {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  :root body .site-nav {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  :root body .site-nav > *,
+  :root body .site-nav a,
+  :root body .site-nav button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+/* same nav width on short and long pages (scrollbar does not shift the top bar) */
+html { scrollbar-gutter: stable; }

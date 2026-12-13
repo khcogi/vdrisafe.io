@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="./config.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./static/theme.js"></script>
+<link rel="stylesheet" href="./static/theme.css?v=3">
+<title>VDriSafe · Bảng phát lại an toàn</title>
+<link rel="stylesheet" href="./static/style.css?v=10">
+<link rel="stylesheet" href="./static/pair_view.css?v=3">
+<!-- // T-164: Vat ly phanh panel styles -->
+<link rel="stylesheet" href="./static/vat_ly_phanh.css?v=3">
+<!-- // T-167: Pair-mode shortcut drawer styles -->
+<link rel="stylesheet" href="./static/pair_shortcuts.css?v=1">
+<link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<a class="skip" href="#tl">Bỏ qua tới thanh thời gian</a>
+
+<header class="hdr">
+  <div class="brand">VDriSafe <span class="pill live">Trình diễn</span></div>
+  <div class="hdr-bar">
+    <div class="hdr-left">
+      <div class="ep-nav" role="group" aria-label="Chuyển tình huống">
+        <button type="button" id="prevEpBtn" class="icon-btn" title="Tình huống trước" aria-label="Tình huống trước">◀</button>
+        <button type="button" id="nextEpBtn" class="icon-btn" title="Tình huống tiếp theo" aria-label="Tình huống tiếp theo">▶</button>
+      </div>
+      <div class="case">
+        <h1><span id="caseNo" class="case-no">Hồ sơ</span> <span id="caseTitle" class="case-title">Đang tải tình huống...</span></h1>
+        <p id="caseLine" class="case-line">Bấm <kbd>L</kbd> để mở danh sách.</p>
+      </div>
+      <span id="catBadge" class="pill pill-cat" hidden></span>
+    </div>
+    <nav class="tools" aria-label="Công cụ">
+      <div id="vmSwitch" class="vm" role="group" aria-label="Chế độ xem">
+        <button type="button" data-vm="dashcam3d" aria-pressed="true">Dashcam</button>
+        <button type="button" data-vm="orbit360" aria-pressed="false">360°</button>
+        <button type="button" data-vm="lidar" aria-pressed="false">LiDAR 3D</button>
+        <button type="button" data-vm="4d" aria-pressed="false" title="Hộp 3D theo thời gian">3D + t</button>
+      </div>
+      <div id="angSw" class="ang" role="group" aria-label="Góc 360°" hidden>
+        <button type="button" data-ang="view_orbit" aria-pressed="true">Quanh xe</button>
+        <button type="button" data-ang="view_chase" aria-pressed="false">Sau xe</button>
+        <button type="button" data-ang="view_top" aria-pressed="false">Từ trên</button>
+      </div>
+      <button type="button" data-layer="L" aria-pressed="false" title="Danh sách tình huống (phím L)"><kbd>L</kbd> Tình huống</button>
+      <!-- // T-177: Upload 1-4 base episode .zip files and run brain on LiDAR -->
+      <button type="button" id="uploadBtn" class="btn-upload" aria-expanded="false" aria-controls="uploadPanel" title="Tải 1–4 tệp .zip tập gốc để bộ não chạy trên LiDAR">Tải tập thử <span id="uploadCount" class="cnt"></span></button>
+      <div class="menu-wrap">
+        <button type="button" id="layersBtn" aria-expanded="false" aria-controls="layersMenu" title="Chi tiết kỹ thuật và trang phụ">Thêm <span id="layersCount" class="cnt"></span></button>
+        <div id="layersMenu" class="menu" hidden>
+          <p class="menu-h">Chi tiết (phím tắt)</p>
+          <button type="button" data-layer="P" aria-pressed="false"><kbd>P</kbd><span>Phương án xử lý chi tiết</span><span class="st"></span></button>
+          <!-- // T-167 -->
+          <button type="button" data-layer="C" aria-pressed="false"><kbd>C</kbd><span>So sánh trước / sau (nhìn từ trên &amp; số liệu)</span><span class="st"></span></button>
+          <button type="button" data-layer="D" aria-pressed="false"><kbd>D</kbd><span>Camera</span><span class="st"></span></button>
+          <button type="button" data-layer="Q" aria-pressed="false"><kbd>Q</kbd><span>Thử đoán trước hệ thống</span><span class="st"></span></button>
+          <button type="button" data-layer="H" aria-pressed="false"><kbd>H</kbd><span>Vật bị che (không vào mô hình)</span><span class="st"></span></button>
+          <button type="button" data-layer="E" aria-pressed="false"><kbd>E</kbd><span>Sai số đo LiDAR trên nhãn</span><span class="st"></span></button>
+          <button type="button" data-layer="V" aria-pressed="false" class="local-only"><kbd>V</kbd><span>Phát lại theo luồng trực tiếp</span><span class="st"></span></button>
+          <button type="button" data-cmd=","><kbd>,</kbd><span>Tuỳ chỉnh hiển thị 3D</span><span class="st">mở</span></button>
+          <button type="button" data-cmd="overview"><kbd>i</kbd><span>Tổng quan hệ thống và chỉ số</span><span class="st">mở</span></button>
+          <button type="button" data-cmd="report"><kbd>⎙</kbd><span>In biên bản (tab mới)</span><span class="st">mở</span></button>
+          <button type="button" data-cmd="F"><kbd>F</kbd><span>Trình chiếu toàn màn hình</span><span class="st">mở</span></button>
+          <p class="menu-h local-only">Trang phụ (chỉ trên máy này)</p>
+          <a class="local-only" href="https://vdrisafe.tail9f57cd.ts.net/eval"><kbd>→</kbd><span>Train / Val / Test</span></a>
+          <a class="local-only" href="https://vdrisafe.tail9f57cd.ts.net/annotate"><kbd>→</kbd><span>Gán nhãn xung đột</span></a>
+          <a class="local-only" href="https://vdrisafe.tail9f57cd.ts.net/truc-tiep"><kbd>→</kbd><span>Video thật sang 3D</span></a>
+          <a class="local-only" href="https://vdrisafe.tail9f57cd.ts.net/canary"><kbd>→</kbd><span>Video Canary</span></a>
+        </div>
+      </div>
+      <button type="button" data-cmd="?" aria-label="Hướng dẫn và bảng phím" title="Hướng dẫn và bảng phím (phím ?)"><kbd>?</kbd></button>
+    </nav>
+  </div>
+</header>
+
+<main class="stage">
+  <section id="viewZone" class="view" aria-label="Hai khung 3D: không can thiệp và có xử lý">
+    <div id="vrLegend" class="vr-legend small" hidden role="note">LiDAR 3D + vận tốc hướng tâm (FMCW mô phỏng), điểm trên xe/người so với xe mình:
+      <span class="vr-bar" aria-hidden="true"></span><span>đỏ = đang lại gần · xám = đứng yên · xanh = đang ra xa (±15 m/s)</span></div>
+    <div id="split" class="twin">
+      <div class="col col-keep">
+        <div id="three" class="three" tabindex="0" aria-label="Khung 3D, không can thiệp. Bấm vào khung rồi dùng mũi tên hoặc A D W S để xoay, Q E để thu phóng, Esc để trả phím.">
+          <div class="col-h"><b>Không can thiệp</b><span id="outKeep" class="col-badge-wrap"><em id="badgeA" class="ob-badge" hidden></em></span><span class="col-sub">xe chạy như bản ghi, không phanh</span></div>
+          <img id="unityImg" class="unity-img" alt="Ảnh camera mô phỏng thật (Unity), đồng bộ theo thời gian" hidden>
+          <div id="labels" class="labels" aria-hidden="true"></div>
+          <p id="telemetryA" class="scene-telemetry"></p>
+          <div id="gaugeA" class="gauge" aria-hidden="true"></div>
+          <div id="camctl" class="camctl" role="group" aria-label="Điều khiển góc nhìn 3D (hai khung xoay cùng nhau)">
+            <div class="cc-row cc-presets" role="group" aria-label="Góc đặt sẵn">
+              <button type="button" data-preset="chase" title="Sau xe, bám theo (phím 2)">Sau xe</button>
+              <button type="button" data-preset="top" title="Từ trên xuống (phím 1)">Trên</button>
+              <button type="button" data-preset="diag" title="Chéo 45° (phím 5)">Chéo</button>
+              <button type="button" id="ccOrbit" aria-pressed="false" title="Tự xoay chậm 360° quanh xe (phím O)">360°</button>
+              <button type="button" id="ccMore" class="cc-txt" aria-expanded="false" aria-controls="ccMorePane" title="Xoay tinh chỉnh, góc khác, tâm xoay" aria-label="Thêm điều khiển góc nhìn">⋯</button>
+            </div>
+            <div id="ccMorePane" class="cc-more" hidden>
+
+            <div class="cc-row">
+              <span class="cc-l">Xoay</span>
+              <button type="button" data-cc="rotL" title="Xoay trái (← / A)" aria-label="Xoay trái"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13"/></svg></button>
+              <button type="button" data-cc="rotR" title="Xoay phải (→ / D)" aria-label="Xoay phải"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13"/></svg></button>
+              <button type="button" data-cc="tiltU" title="Nghiêng lên (↑ / W)" aria-label="Nghiêng lên"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10 L8 5 L13 10"/></svg></button>
+              <button type="button" data-cc="tiltD" title="Nghiêng xuống (↓ / S)" aria-label="Nghiêng xuống"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6 L8 11 L13 6"/></svg></button>
+              <button type="button" data-cc="zoomI" title="Phóng to (+ / E)" aria-label="Phóng to"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8 H13 M8 3 V13"/></svg></button>
+              <button type="button" data-cc="zoomO" title="Thu nhỏ (− / Q)" aria-label="Thu nhỏ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8 H13"/></svg></button>
+            </div>
+            <div class="cc-row" role="group" aria-label="Góc hông">
+              <span class="cc-l">Góc hông</span>
+              <button type="button" data-preset="left" title="Bên trái xe (phím 3)">Trái</button>
+              <button type="button" data-preset="right" title="Bên phải xe (phím 4)">Phải</button>
+              <button type="button" data-preset="driver" title="Góc người lái (phím 6)">Lái</button><button type="button" data-cc="reset" title="Về góc mặc định (phím R)">Đặt lại</button>
+            </div>
+            <div class="cc-row" role="group" aria-label="Tâm xoay">
+              <span class="cc-l">Tâm xoay</span>
+              <button type="button" data-follow="ego" title="Xoay quanh xe ego">Xe ego</button>
+              <button type="button" data-follow="threat" title="Xoay quanh vật nguy hiểm (phím T)">Vật nguy hiểm</button>
+            </div>
+            <div class="cc-row" role="group" aria-label="Khung nhìn">
+              <span class="cc-l">Khung</span>
+              <button type="button" data-frame="follow" title="Góc nhìn đi theo xe ego">Theo xe</button>
+              <button type="button" data-frame="fixed" title="Đứng yên trên mặt đường">Cố định</button>
+            </div>
+            <div class="cc-row" role="group" aria-label="Dời khung">
+              <span class="cc-l">Dời</span>
+              <button type="button" data-cc="panL" title="Dời trái (Shift + ←)" aria-label="Dời trái"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8 H3 M6 5 L3 8 L6 11"/></svg></button>
+              <button type="button" data-cc="panR" title="Dời phải (Shift + →)" aria-label="Dời phải"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8 H13 M10 5 L13 8 L10 11"/></svg></button>
+              <button type="button" data-cc="panU" title="Dời lên (Shift + ↑)" aria-label="Dời lên"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13 V3 M5 6 L8 3 L11 6"/></svg></button>
+              <button type="button" data-cc="panD" title="Dời xuống (Shift + ↓)" aria-label="Dời xuống"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3 V13 M5 10 L8 13 L11 10"/></svg></button>
+            </div>
+            <p class="cc-note">Chuột: kéo trái để xoay, kéo phải / Shift+kéo để dời, lăn để thu phóng, nhấp đúp vật thể để bám theo.</p>
+                      </div>
+            <p id="ccState" class="cc-state" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <div class="col col-act">
+        <div id="threeB" class="three" role="region" tabindex="0" aria-label="Khung 3D, có xử lý: hộp xanh là xe khi hệ thống can thiệp.">
+          <div class="col-h"><b>Có xử lý</b><span id="outAct" class="col-badge-wrap"><em id="badgeB" class="ob-badge" hidden></em></span><span id="actSub" class="col-sub">dự đoán + phản ứng vật lý</span></div>
+          <p id="unityNoteB" class="unity-note" hidden>Mô phỏng phản ứng trên web, không phải ảnh Unity</p>
+          <div id="labelsB" class="labels" aria-hidden="true"></div>
+          <p id="telemetryB" class="scene-telemetry"></p>
+          <div id="gaugeB" class="gauge" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewMsg" class="msg" role="status" hidden></div>
+    <!-- // T-167: Non-blocking feedback hint for 3D keys when Unity JPEG photo covers canvas -->
+    <div id="viewHint" class="t167-hint" role="status" aria-live="polite" hidden></div>
+
+    <div class="view-foot" hidden>
+      <span id="sensorText" class="sensor"></span>
+      <span id="legend" class="legend"></span>
+      <span id="noCamNote" class="small muted" hidden>Tình huống này chỉ có LiDAR, không có camera.</span>
+      <a class="txt narrow-only" href="/m">Bản điện thoại</a>
+    </div>
+
+    <aside id="drawerL" class="drawer drawer-l" aria-label="Danh sách tình huống" hidden>
+      <header><h2>Danh sách tình huống</h2><button type="button" class="x" data-close="L" aria-label="Đóng danh sách">✕</button></header>
+      <div class="scope" role="group" aria-label="Phạm vi danh sách">
+        <button type="button" class="tbtn" data-scope="demo" aria-pressed="true">Bộ trình diễn</button>
+        <button type="button" class="tbtn" data-scope="all" aria-pressed="false">Toàn bộ kho dữ liệu</button>
+      </div>
+      <p id="scopeNote" class="small muted scope-note"></p>
+      <form id="filters" class="filters" hidden>
+        <label>Bản đồ <select name="map"><option value="">tất cả</option></select></label>
+        <label>Kết cục <select name="category"><option value="">tất cả</option></select></label>
+        <label>Phương tiện <select name="vehicle"><option value="">tất cả</option></select></label>
+        <label>Tập <select name="split"><option value="">tất cả</option></select></label>
+        <label class="f-full">Tìm kiếm <input name="q" type="search" placeholder="mã tình huống, bản đồ..."></label>
+      </form>
+      <p id="listCount" class="muted"></p>
+      <ol id="epList" class="ep-list"></ol>
+    </aside>
+
+    <aside id="drawerR" class="drawer drawer-r" aria-label="Ngăn chi tiết" hidden>
+      <section id="cam" class="sec cam" hidden>
+        <header><h2>Camera</h2><button type="button" class="x" data-close="D" aria-label="Đóng camera">✕</button></header>
+        <div class="cam-bar"><label class="cam-lab">Góc <select id="camSel" aria-label="Chọn camera"></select></label></div>
+        <img id="camImg" alt="Ảnh camera tại thời điểm đang xem" hidden>
+        <div id="camAfterNote" class="small" hidden></div>
+        <div id="camGrid" class="cam-grid" hidden></div>
+        <p id="camCap" class="small muted"></p>
+      </section>
+      <section id="secC" class="sec" hidden>
+        <!-- // T-167: ids for pair-mode vs single-mode titles -->
+        <header><h2 id="secCTitle">So sánh: Có phanh vs Không phanh</h2><button type="button" class="x" data-close="C" aria-label="Đóng so sánh">✕</button></header>
+        <div class="pair">
+          <figure><canvas id="bevC1" class="bev" width="176" height="260"></canvas><figcaption id="capC1">Có phanh (ABS)</figcaption></figure>
+          <figure><canvas id="bevC2" class="bev" width="176" height="260"></canvas><figcaption id="capC2">Không phanh</figcaption></figure>
+        </div>
+        <div id="cBody"></div>
+      </section>
+      <section id="secP" class="sec" hidden>
+        <header><h2>Phương án xử lý chi tiết</h2><button type="button" class="x" data-close="P" aria-label="Đóng phản ứng vật lý">✕</button></header>
+        <canvas id="bevP" class="bev" width="360" height="300" aria-label="Nhìn từ trên: phương án xử lý"></canvas>
+        <div id="pBody"></div>
+      </section>
+      <section id="secE" class="sec" hidden>
+        <header><h2>Sai số đo LiDAR trên nhãn</h2><button type="button" class="x" data-close="E" aria-label="Đóng sai số đo">✕</button></header>
+        <div id="eBody"></div>
+      </section>
+      <section id="secV" class="sec" hidden>
+        <header><h2>Dashcam → 3D + t trực tiếp</h2><button type="button" class="x" data-close="V" aria-label="Đóng chế độ trực tiếp">✕</button></header>
+        <div>
+          <p class="small muted">Ngăn nhỏ này phát lại hồ sơ đang mở theo luồng trực tiếp. Để chạy video dashcam thật (YOLO + 3D + dự đoán), mở <a href="https://vdrisafe.tail9f57cd.ts.net/truc-tiep">Video thật → 3D trực tiếp</a>.</p>
+          <form id="liveForm" class="live-form">
+            <label class="lf-path">Tệp video trên máy này <input name="path" type="text" placeholder="D:\video\clip.mp4" spellcheck="false" autocomplete="off"></label>
+            <label>Phát lại <select name="src"><option value="clip">clip dashcam có sẵn</option><option value="open">hồ sơ đang mở</option></select></label>
+            <span class="lf-btns"><button type="submit" class="x">Bắt đầu</button><button type="button" id="liveStop" class="x" disabled>Dừng</button></span>
+          </form>
+          <p id="liveStatus" class="small lv-status" role="status"></p>
+        </div>
+        <canvas id="bevV" class="bev" width="360" height="330" role="img" aria-label="Sơ đồ nhìn từ trên: phát lại trực tiếp 3D theo thời gian"></canvas>
+        <div id="vBody"></div>
+      </section>
+    </aside>
+
+    <div id="qbar" class="qbar" hidden>
+      <p id="qText">Chế độ người xem đoán trước: tương lai và kết quả của hệ thống bị che. Khi thấy nguy hiểm, bấm nút hoặc phím <kbd>Enter</kbd>.</p>
+      <button type="button" id="qBtn" class="danger-btn">Nguy hiểm!</button>
+    </div>
+  </section>
+
+  <aside id="record" class="record" aria-label="Dự đoán và quyết định">
+    <div class="rec-tabs" role="tablist" aria-label="Bảng">
+      <button type="button" role="tab" data-tab="pred" aria-selected="true">Dự đoán &amp; Quyết định</button>
+      <button type="button" role="tab" data-tab="case" aria-selected="false">Hồ sơ &amp; Mốc</button>
+    </div>
+    <div class="pane" data-pane="pred">
+      <div id="riskBanner" class="hero idle" aria-live="off"></div>
+      <div id="figs" class="figs" aria-live="off"></div>
+      <section id="respBox" class="resp-box" aria-label="Quyết định của hệ thống"></section>
+      <dl id="now" class="now"></dl>
+    </div>
+    <div class="pane" data-pane="case" hidden>
+      <dl id="caseBox" class="case-box"></dl>
+      <h2 class="sub">Mốc thời gian <span class="muted small">bấm để nhảy</span></h2>
+      <ol id="events" class="events"></ol>
+      <details class="model-note"><summary>Chi tiết mô hình &amp; ngưỡng VAL</summary><p id="modelNote" class="muted small"></p></details>
+    </div>
+    <div class="rec-foot">
+      <span id="seenLine" class="small"></span>
+      <button type="button" id="quickHiddenBtn" class="mini-link" aria-pressed="false" title="Hiện / ẩn các vật bị che khuất khỏi tia LiDAR (phím H)">Vật bị che</button>
+    </div>
+  </aside>
+</main>
+
+<footer class="bb">
+  <ol id="story" class="story" aria-label="Các bước hệ thống xử lý tình huống">
+    <li data-stg="detect"><button type="button"><span class="sn">1</span><span class="sh">Phát hiện</span><span class="sd" id="stgDetect">—</span></button></li>
+    <li data-stg="predict"><button type="button"><span class="sn">2</span><span class="sh">Dự đoán</span><span class="sd" id="stgPredict">—</span></button></li>
+    <li data-stg="decide"><button type="button"><span class="sn">3</span><span class="sh">Quyết định</span><span class="sd" id="stgDecide">—</span></button></li>
+    <li data-stg="result"><button type="button"><span class="sn">4</span><span class="sh">Kết quả</span><span class="sd" id="stgResult">—</span></button></li>
+  </ol>
+  <div class="transport" role="group" aria-label="Điều khiển phát">
+    <button type="button" id="playBtn" class="tbtn play" aria-pressed="false" title="Chạy / dừng (phím Cách)">▶ Chạy</button>
+    <button type="button" id="backBtn" class="tbtn" aria-label="Lùi 0.1 giây" title="Lùi 1 khung, 0.1 s (phím ←)">−0.1 s</button>
+    <button type="button" id="fwdBtn" class="tbtn" aria-label="Tiến 0.1 giây" title="Tiến 1 khung, 0.1 s (phím →)">+0.1 s</button>
+    <button type="button" id="homeBtn" class="tbtn" title="Về đầu bản ghi (phím Home)">⏮ Đầu</button>
+    <button type="button" id="jumpAlarmBtn" class="tbtn" title="Nhảy tới 1.0 s trước lúc hệ thống báo động" disabled>Tới báo động</button>
+    <span class="seg" role="group" aria-label="Tốc độ phát">
+      <button type="button" class="tbtn" data-speed="0.5" aria-pressed="false" title="Chậm một nửa ([)">0.5×</button>
+      <button type="button" class="tbtn" data-speed="1" aria-pressed="true" title="Đúng thời gian thật (10 Hz)">1×</button>
+      <button type="button" class="tbtn" data-speed="2" aria-pressed="false" title="Nhanh gấp đôi (])">2×</button>
+    </span>
+    <button type="button" id="allMarksBtn" class="tbtn marks" aria-pressed="false" title="Mặc định mốc lộ dần theo thời gian. Bật để thấy ngay mọi mốc.">Hiện mọi mốc</button>
+    <p id="actStrip" class="act-strip" aria-live="off"></p>
+    <p id="status" class="status"></p>
+  </div>
+  <div class="tl-wrap">
+    <canvas id="tl" tabindex="0" role="slider" aria-label="Thanh thời gian" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+    <div id="chips" class="chips" aria-label="Mốc sự kiện"></div>
+  </div>
+  <!-- // T-177: Open-loop brake comparison result from GET /api/v1/episodes/{id}/response -->
+  <section id="brakeResultWrap" class="t177-resp-wrap" aria-label="Kết quả phanh của bộ não" hidden></section>
+  <!-- // T-164: Vat ly phanh panel (single episode or before/after pair view) -->
+  <section id="vatLyPhanhWrap" class="vlp-footer-wrap" aria-label="Vật lý phanh" hidden>
+    <div id="vlpHost" class="vlp-host"></div>
+  </section>
+  <p id="live" class="skip" aria-live="assertive"></p>
+</footer>
+
+<!-- // T-177: Upload 1-4 base episodes (.zip) panel -->
+<aside id="uploadPanel" class="t177-panel" role="dialog" aria-labelledby="uploadTitle" hidden>
+  <header class="t177-hdr">
+    <h2 id="uploadTitle">Tải tập thử (.zip)</h2>
+    <button type="button" id="uploadCloseBtn" class="x" aria-label="Đóng bảng tải tập">✕</button>
+  </header>
+  <div class="t177-body">
+    <p class="small muted t177-desc">Chọn 1–4 tệp <code>.zip</code> (mỗi tệp 1 tập gốc, tối đa 150 MB). Bộ não chạy trực tiếp trên dữ liệu LiDAR, không cần Unity.</p>
+    <div class="t177-pick">
+      <label class="t177-file-label" for="uploadInput">Chọn tệp .zip (1–4 tệp)</label>
+      <input type="file" id="uploadInput" class="t177-file-input" accept=".zip,application/zip" multiple>
+      <div class="t177-actions">
+        <button type="button" id="uploadStartBtn" class="tbtn play" disabled>Tải lên và chạy</button>
+        <button type="button" id="uploadClearBtn" class="tbtn" hidden>Bỏ chọn</button>
+      </div>
+    </div>
+    <p id="uploadMsg" class="t177-msg" role="status" aria-live="polite" hidden></p>
+    <div id="uploadSelectedWrap" class="t177-sec" hidden>
+      <p class="t177-sub">Tệp đã chọn</p>
+      <ul id="uploadSelectedList" class="t177-sel-list"></ul>
+    </div>
+    <div id="uploadListWrap" class="t177-sec" hidden>
+      <p class="t177-sub">Tập đã tải lên <span class="muted small">(bấm để xem)</span></p>
+      <ul id="uploadList" class="t177-ep-list"></ul>
+    </div>
+  </div>
+</aside>
+
+<!-- Project Overview & Real Benchmark Scorecard Modal -->
+<div id="sheetOverview" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovTitle" hidden>
+  <div class="sheet-box sheet-wide">
+    <header>
+      <div>
+        <h2 id="ovTitle">Tổng quan hệ thống VDriSafe</h2>
+        <p id="ovSub" class="small muted">Dự đoán xung đột từ LiDAR 3D + t (chỉ cảm biến) + Phản ứng vật lý thật (không RL)</p>
+      </div>
+      <button type="button" class="x" data-close="overview" aria-label="Đóng tổng quan">✕</button>
+    </header>
+    <div id="ovBody" class="ov-body">
+      <p class="muted">Đang tải số liệu đánh giá thật từ máy chủ...</p>
+    </div>
+  </div>
+</div>
+
+<!-- // T-167: Updated shortcut sheet + Vat ly phanh panel guide -->
+<div id="sheetKeys" class="sheet" role="dialog" aria-modal="true" aria-labelledby="keysTitle" hidden>
+  <div class="sheet-box">
+    <header><h2 id="keysTitle">Hướng dẫn đọc &amp; Phím tắt</h2><button type="button" class="x" data-close="?" aria-label="Đóng hướng dẫn">✕</button></header>
+    <div class="keys-wrap">
+    <p class="small keys-intro">Đọc trong 4 bước: <b>Phát hiện</b> (LiDAR thấy vật) → <b>Dự đoán</b> (xác suất xung đột P, TTA và điểm xung đột) → <b>Quyết định</b> (phương án xử lý của bộ não: đi qua, nhường, dừng, phanh khẩn cấp, giữ/nhả phanh, đi tiếp) → <b>Kết quả</b> (hai cột <b>Không can thiệp</b> và <b>Có xử lý</b> chạy đóng vòng Unity).
+      Mọi kết quả đều <b>nhân quả tuyệt đối</b>: mô hình chỉ thấy những vật tia LiDAR chạm tới ở các khung đã qua.</p>
+    <table class="keys">
+      <tr><th colspan="2">Phát lại &amp; Mốc</th></tr>
+      <tr><td><kbd>Cách</kbd></td><td>chạy / dừng phát lại</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>lùi / tiến 1 khung (0,1 s)</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>đổi tốc độ phát (0,5×, 1×, 2×)</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd></td><td>nhảy tới mốc sự kiện trước / sau (bắt đầu can thiệp, báo động, nhả phanh, đi tiếp, va chạm)</td></tr>
+      <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>về đầu / cuối bản ghi</td></tr>
+      <tr><th colspan="2">Lớp hiển thị &amp; Tương tác</th></tr>
+      <tr><td><kbd>L</kbd></td><td>danh sách tình huống</td></tr>
+      <tr><td><kbd>D</kbd></td><td>camera đồng bộ trước / sau (nếu tình huống có ảnh camera; nếu không sẽ hiện ghi chú)</td></tr>
+      <tr><td><kbd>C</kbd></td><td>so sánh trước / sau: sơ đồ nhìn từ trên cùng vận tốc, quãng đường, khoảng cách nhỏ nhất, va chạm và tốc độ va chạm</td></tr>
+      <tr><td><kbd>P</kbd></td><td>phương án xử lý chi tiết: lựa chọn theo thời gian, lý do giữ phanh, mức can thiệp, gia tốc yêu cầu (a_req), khoảng cách xung đột và lệnh phanh/ga/lái</td></tr>
+      <tr><td><kbd>Q</kbd></td><td>chế độ người xem đoán trước; <kbd>Enter</kbd> = bấm Nguy hiểm để so với thời điểm hệ thống cảnh báo / can thiệp</td></tr>
+      <tr><td><kbd>H</kbd></td><td>hiện vật bị che khuất khỏi tia LiDAR (hộp nét đứt ở chế độ 3D + t / LiDAR 3D; không đưa vào mô hình)</td></tr>
+      <tr><td><kbd>E</kbd></td><td>sai số đo LiDAR trên nhãn thật (hoặc thống kê cảm biến LiDAR nếu bản ghi vòng kín không có bảng nhãn GT)</td></tr>
+      <tr><td><kbd>i</kbd></td><td>tổng quan hệ thống và bảng chỉ số đánh giá</td></tr>
+      <tr><td><kbd>F</kbd></td><td>trình chiếu toàn màn hình; khi đang toàn màn hình, <kbd>1</kbd>–<kbd>9</kbd> chọn nhanh tình huống</td></tr>
+      <tr><td><kbd>,</kbd></td><td>tuỳ chỉnh hiển thị 3D (tốc độ góc máy, tự dừng khi báo động, nhấn mạnh khung, độ dày vệt quỹ đạo, cỡ điểm LiDAR)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>đóng bảng hướng dẫn, menu hoặc ngăn chi tiết đang mở</td></tr>
+    </table>
+    <table class="keys">
+      <tr><th colspan="2">Điều khiển góc nhìn 3D (chế độ 3D + t / LiDAR 3D / 360°)</th></tr>
+      <tr><td>chuột</td><td>kéo trái: xoay · kéo phải / Shift+kéo: dời · lăn: thu phóng · nhấp đúp vật: bám theo</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>góc đặt sẵn: Trên, Sau, Trái, Phải, Chéo 45°, Góc lái (ở ảnh 360° Unity: <kbd>1</kbd> Từ trên, <kbd>2</kbd> Sau xe, <kbd>O</kbd> Quanh xe)</td></tr>
+      <tr><td><kbd>R</kbd> / <kbd>O</kbd> / <kbd>T</kbd></td><td>đặt lại góc / tự xoay 360° / đổi tâm xe ego ↔ vật nguy hiểm</td></tr>
+      <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>phóng to / thu nhỏ</td></tr>
+    </table>
+    <p class="keys-vlp-loc"><b>Bảng "Vật lý phanh":</b> nằm ở dải cuối trang, ngay dưới thanh thời gian (hiển thị song song hai cột <b>Không can thiệp</b> và <b>Có xử lý</b> ở chế độ đối chiếu). Bấm trực tiếp lên biểu đồ để nhảy tới thời điểm tương ứng.</p>
+    <table class="keys">
+      <tr><th colspan="2">Cách đọc biểu đồ "Vật lý phanh"</th></tr>
+      <tr><td><b>Vận tốc</b></td><td>đường tốc độ thực tế của xe theo thời gian (km/h).</td></tr>
+      <tr><td><b>Giảm tốc vs Giới hạn bám</b></td><td>đường liền = giảm tốc thực tế (−a_x, m/s²); đường nét đứt = giới hạn bám mặt đường (μ_peak · g) theo điều kiện khô / ẩm / ướt.</td></tr>
+      <tr><td><b>Bàn đạp thật vs Lệnh hệ thống</b></td><td>đường liền = mức bàn đạp phanh thực tế của xe (%); đường nét đứt = lệnh phanh do hệ thống gửi tới xe (chỉ có ở cột Có xử lý).</td></tr>
+      <tr><td><b>Vạch ABS / Bó cứng / ESC</b></td><td>các vạch đánh dấu khoảng thời gian kích hoạt chống bó cứng phanh (ABS), bó cứng bánh xe (lock), cân bằng điện tử (ESC); đường dọc nét đứt đánh dấu thời điểm va chạm (nếu có).</td></tr>
+      <tr><td><b>Quãng dừng</b></td><td>quãng đường cần để dừng hẳn ở vận tốc hiện tại (m, tính theo giảm tốc đang phanh hoặc phanh hết cỡ theo giới hạn bám), kèm áp suất phanh 4 bánh (bar), tải 4 bánh (N) và đánh giá kịp / không kịp tới điểm xung đột.</td></tr>
+    </table>
+    </div>
+  </div>
+</div>
+
+<div id="fx" class="sheet" role="dialog" aria-modal="true" aria-labelledby="fxTitle" hidden>
+  <div class="sheet-box">
+    <header><h2 id="fxTitle">Tuỳ chỉnh hiển thị 3D</h2><button type="button" class="x" data-close="," aria-label="Đóng hiệu ứng">✕</button></header>
+    <form id="fxForm" class="fx">
+      <fieldset><legend>Tốc độ chuyển góc máy 3D</legend>
+        <label><input type="radio" name="speed" value="off"> tắt</label>
+        <label><input type="radio" name="speed" value="fast"> nhanh</label>
+        <label><input type="radio" name="speed" value="normal"> mượt</label>
+      </fieldset>
+      <fieldset><legend>Tự động dừng hình tại khoảnh khắc báo động</legend>
+        <label><input type="radio" name="freeze" value="yes"> có</label>
+        <label><input type="radio" name="freeze" value="no"> không</label>
+      </fieldset>
+      <fieldset><legend>Nhấn mạnh khung khi báo động</legend>
+        <label><input type="radio" name="emph" value="static"> viền đỏ tĩnh</label>
+        <label><input type="radio" name="emph" value="pulse"> nhấp 1 lần</label>
+      </fieldset>
+      <label class="range">Độ dày vệt quỹ đạo <input type="range" name="trail" min="0.04" max="0.5" step="0.02"><output name="trailOut"></output></label>
+      <label class="range">Kích thước điểm LiDAR <input type="range" name="pt" min="1" max="5" step="0.5"><output name="ptOut"></output></label>
+      <p id="fxNote" class="muted small"></p>
+    </form>
+  </div>
+</div>
+
+<!-- // T-164: Vat ly phanh panel renderer -->
+<script src="./static/vat_ly_phanh.js?v=2"></script>
+<!-- // T-177 -->
+<script type="module" src="./static/app.js?v=13"></script>
+<script src="./static/nav.js"></script>
+</body>
+</html>

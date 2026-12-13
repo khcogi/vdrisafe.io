@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <script src="./static/theme.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VDriSafe · Dashcam ô tô thật</title>
+  <link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./static/theme.css?v=3">
+  <link rel="stylesheet" href="./static/dashcam_ca.css?v=6">
+</head>
+<body data-page="dashcam-ca">
+  <header>
+    <div class="brand">
+      <span>VDriSafe</span>
+      <span class="pill live" id="page-pill">Dashcam thật</span>
+    </div>
+  </header>
+
+  <main>
+    <p id="page-error" class="card status-error" role="alert" hidden></p>
+
+    <!-- Band 1: Clip title, camera/scale specs, real-dashcam test-only badge, mode, and grouped clip selector -->
+    <section class="card case-header" aria-labelledby="case-title">
+      <div class="case-header-top">
+        <div class="case-title-block">
+          <div class="case-title-wrap">
+            <h1 id="case-title">Đang tải tình huống…</h1>
+            <span class="pill info text-pill">Dashcam ô tô thật — chỉ dùng kiểm tra</span>
+          </div>
+
+          <div class="case-specs" aria-label="Thông số camera và mức tỉ lệ của clip">
+            <span class="spec-item">
+              <span class="spec-label">Chiều cao camera:</span>
+              <span id="meta-cam-height" class="spec-val mono">—</span>
+            </span>
+            <span class="spec-item">
+              <span class="spec-label">FOV:</span>
+              <span id="meta-fov" class="spec-val mono">—</span>
+            </span>
+            <span class="spec-item">
+              <span class="spec-label">Mức tỉ lệ:</span>
+              <span id="badge-scale" class="pill">—</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="case-picker">
+          <label for="case-select">Tình huống</label>
+          <select id="case-select" name="case" aria-label="Chọn clip dashcam ô tô thật"></select>
+        </div>
+      </div>
+
+      <div class="case-meta-line">
+        <span id="badge-mode" class="pill text-pill">Nhân quả (trực tuyến) · M1 + M4 · chỉ camera</span>
+        <span id="badge-clip-info" class="muted mono small"></span>
+      </div>
+    </section>
+
+    <!-- Band 2: 3-panel viewer (original | processed | 3D scene + response simulation) + shared controls -->
+    <section class="viewer-section" aria-label="So sánh video gốc, khung hình hệ thống xử lý và dựng lại 3D">
+      <div id="conflict-pause-banner" class="card conflict-pause-banner" role="status" aria-live="polite" hidden>
+        <div class="conflict-pause-text">
+          <span class="pill bad text-pill">Phát hiện xung đột</span>
+          <span id="conflict-pause-msg">Đã tạm dừng video gốc và video xử lý tại điểm xung đột. Khung 3D đang chạy mô phỏng xử lý (4 s).</span>
+        </div>
+        <button type="button" id="btn-resume-video-bar" class="tbtn tbtn-primary">Tiếp tục video</button>
+      </div>
+
+      <div class="viewer-grid viewer-grid-3">
+        <!-- Panel 1: Original video + conflict point projection (px) -->
+        <figure id="panel-orig" class="card frame-card">
+          <figcaption class="frame-head">
+            <div class="frame-head-left">
+              <span class="frame-title">Video gốc</span>
+              <span id="orig-pause-tag" class="pill bad text-pill" hidden>Tạm dừng · Xung đột</span>
+            </div>
+            <span id="orig-frame-meta" class="mono muted small">—</span>
+          </figcaption>
+          <div class="frame-stage" id="orig-stage">
+            <img
+              id="img-orig"
+              class="frame-img"
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              alt="Khung hình gốc từ dashcam ô tô"
+            >
+            <canvas id="orig-conflict-canvas" class="conflict-overlay-canvas" aria-hidden="true"></canvas>
+            <div id="orig-conflict-offscreen" class="stage-note-pill" hidden>Điểm xung đột ngoài khung hình camera</div>
+            <div id="orig-fallback" class="frame-fallback" hidden>Không tải được khung hình gốc.</div>
+          </div>
+        </figure>
+
+        <!-- Panel 2: Processed video (overlay) -->
+        <figure id="panel-overlay" class="card frame-card">
+          <figcaption class="frame-head">
+            <div class="frame-head-left">
+              <span class="frame-title">Hệ thống xử lý</span>
+              <span class="frame-sub"> · Quỹ đạo xe · Quỹ đạo nguy cơ · Thanh cảnh báo</span>
+            </div>
+            <div class="frame-head-right">
+              <span id="overlay-pause-tag" class="pill warn text-pill" hidden>Tạm dừng</span>
+              <span id="overlay-action-pill" class="pill text-pill">—</span>
+              <span id="overlay-action-raw" class="action-raw mono muted" hidden></span>
+            </div>
+          </figcaption>
+          <div class="frame-stage" id="overlay-stage">
+            <img
+              id="img-overlay"
+              class="frame-img"
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              alt="Khung hình hệ thống xử lý với quỹ đạo xe, quỹ đạo nguy cơ và thanh cảnh báo"
+            >
+            <div id="overlay-fallback" class="frame-fallback" hidden>Không tải được khung hình xử lý.</div>
+          </div>
+        </figure>
+
+        <!-- Panel 3: Reconstructed 3D scene + predicted trajectories / fork response simulation -->
+        <figure id="panel-scene3d" class="card frame-card scene3d-card">
+          <figcaption class="frame-head scene3d-head">
+            <div class="frame-head-left">
+              <span id="scene3d-title" class="frame-title">Dựng lại 3D từ camera (ước lượng)</span>
+              <span id="scene3d-mode-pill" class="pill info text-pill">Đồng bộ video</span>
+              <span id="scene3d-honest-tag" class="pill warn text-pill" hidden>Mô phỏng (dự đoán)</span>
+            </div>
+            <div class="scene3d-head-controls">
+              <div id="scene3d-variant-switch" class="scene3d-variant-switch" role="group" aria-label="Chọn bản quỹ đạo 3D" hidden>
+                <button type="button" id="scene3d-variant-raw" class="sbtn" aria-pressed="false">Gốc</button>
+                <button type="button" id="scene3d-variant-refined" class="sbtn" aria-pressed="true">Đã làm mượt</button>
+              </div>
+              <div class="scene3d-view-switch" role="group" aria-label="Góc nhìn khung 3D">
+                <button type="button" id="scene3d-view-3d" class="sbtn" aria-pressed="true">3D</button>
+                <button type="button" id="scene3d-view-top" class="sbtn" aria-pressed="false">Trên</button>
+              </div>
+            </div>
+          </figcaption>
+
+          <div class="frame-stage scene3d-stage" id="scene3d-stage">
+            <canvas
+              id="scene3d-canvas"
+              class="scene3d-canvas"
+              aria-label="Khung dựng lại 3D từ camera với xe ego, các phương tiện, làn đường và quỹ đạo dự đoán"
+            ></canvas>
+            <div id="scene3d-hud" class="scene3d-hud" aria-live="polite"></div>
+            <div id="scene3d-legend" class="scene3d-legend" aria-hidden="true">
+              <span><i class="swatch sw-ego"></i>Ego</span>
+              <span><i class="swatch sw-actor"></i>Xe khác</span>
+              <span><i class="swatch sw-pred"></i>Dự đoán</span>
+              <span><i class="swatch sw-conflict"></i>Xung đột</span>
+            </div>
+            <div id="scene3d-fallback" class="frame-fallback" hidden>Đang tải dữ liệu dựng lại 3D…</div>
+          </div>
+
+          <!-- Shown when clip has no predicted conflict (e.g. highway / /fork 404) -->
+          <div id="scene3d-no-conflict" class="scene3d-notice muted small" hidden>
+            Không có xung đột dự đoán trong clip
+          </div>
+
+          <!-- Shown when clip has a conflict and video is currently playing/resumed -->
+          <div id="scene3d-reenter-bar" class="scene3d-reenter-bar" hidden>
+            <span id="scene3d-conflict-hint" class="muted small">Có xung đột dự đoán trong clip.</span>
+            <button type="button" id="btn-enter-fork" class="sbtn sbtn-accent">Xem mô phỏng xử lý</button>
+          </div>
+
+          <!-- Fork response simulation panel (shown in conflict-paused & fork-playing states) -->
+          <div id="scene3d-fork-bar" class="scene3d-fork-bar" hidden>
+            <div class="fork-top-row">
+              <div class="fork-toggle-group" role="group" aria-label="Chọn kịch bản mô phỏng">
+                <button type="button" id="fork-btn-chosen" class="sbtn" aria-pressed="true">Mô phỏng xử lý</button>
+                <button type="button" id="fork-btn-keep" class="sbtn" aria-pressed="false">Giữ nguyên</button>
+              </div>
+              <div class="fork-actions-group">
+                <button type="button" id="fork-btn-replay" class="sbtn" aria-label="Phát lại mô phỏng 4 giây">Phát lại</button>
+                <button type="button" id="fork-btn-resume" class="sbtn sbtn-primary">Tiếp tục video</button>
+              </div>
+            </div>
+
+            <div class="fork-scrub-row">
+              <label for="fork-slider" class="small muted">Mô phỏng (dự đoán)</label>
+              <input id="fork-slider" type="range" min="0" max="40" step="1" value="0" aria-label="Thanh trượt thời gian mô phỏng xử lý">
+              <span id="fork-time-readout" class="mono small">0.0 / 4.0 s</span>
+            </div>
+
+            <div id="fork-outcome-summary" class="fork-outcome-summary small"></div>
+
+            <p id="fork-reality-line" class="fork-reality-line" hidden>
+              <span id="fork-reality-text">Thực tế trong video: cách gần nhất — m</span>
+              <span class="fork-reality-note">chỉ để đối chiếu</span>
+            </p>
+          </div>
+        </figure>
+      </div>
+
+      <!-- Quality metrics strip for the active 3D track variant (T-134 audit table) -->
+      <div id="scene3d-quality-strip" class="card scene3d-quality-strip" role="region" aria-label="Chất lượng quỹ đạo 3D của bản đang chọn" hidden>
+        <div class="quality-strip-head">
+          <div class="quality-strip-title-wrap">
+            <span class="quality-strip-title">Chất lượng quỹ đạo 3D</span>
+            <span id="scene3d-quality-variant" class="pill text-pill">—</span>
+          </div>
+          <span id="scene3d-quality-note" class="muted small"></span>
+        </div>
+        <div id="scene3d-quality-grid" class="quality-grid"></div>
+      </div>
+
+      <div class="card player-bar" role="region" aria-label="Điều khiển phát lại khung hình">
+        <div class="player-actions">
+          <button type="button" id="btn-play" class="tbtn" aria-pressed="false" aria-label="Phát hoặc tạm dừng">
+            <svg id="icon-play" class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M4 2.5v11l9-5.5-9-5.5z"></path>
+            </svg>
+            <svg id="icon-pause" class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" hidden>
+              <path d="M3.5 2.5h3v11h-3v-11zm6 0h3v11h-3v-11z"></path>
+            </svg>
+            <span id="btn-play-label">Phát</span>
+          </button>
+          <button type="button" id="btn-prev" class="tbtn" aria-label="Khung trước">Trước</button>
+          <button type="button" id="btn-next" class="tbtn" aria-label="Khung sau">Sau</button>
+        </div>
+
+        <div class="player-slider-wrap">
+          <label for="frame-slider">Khung hình</label>
+          <input id="frame-slider" type="range" min="0" max="0" step="1" value="0" aria-label="Thanh trượt chọn khung hình">
+        </div>
+
+        <div class="player-readout">
+          <span id="frame-readout" class="mono small" aria-live="polite">—</span>
+          <span class="kbd-hint"><kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> đổi khung</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 3: Decision strip over time -->
+    <section class="card timeline-card" aria-labelledby="h-timeline">
+      <div class="timeline-head">
+        <h2 id="h-timeline">Dải quyết định theo thời gian</h2>
+        <ul class="action-legend" aria-label="Chú giải màu quyết định">
+          <li><span class="legend-box act-keep" aria-hidden="true"></span>Giữ nguyên</li>
+          <li><span class="legend-box act-watch" aria-hidden="true"></span>Theo dõi</li>
+          <li><span class="legend-box act-brake" aria-hidden="true"></span>Phanh</li>
+          <li><span class="legend-box act-brake-hard" aria-hidden="true"></span>Phanh gấp</li>
+          <li><span class="legend-box act-steer" aria-hidden="true"></span>Lách</li>
+          <li><span class="legend-box act-stopped" aria-hidden="true"></span>Đang dừng</li>
+          <li><span class="legend-alert-dot" aria-hidden="true"></span>Cảnh báo</li>
+        </ul>
+      </div>
+
+      <div class="strip-shell">
+        <div id="decision-strip" class="decision-strip" role="group" aria-label="Chọn khung hình theo dòng thời gian quyết định"></div>
+      </div>
+      <div id="timeline-ticks" class="timeline-ticks" aria-hidden="true"></div>
+    </section>
+
+    <!-- Band 4: Current-frame KPI cards -->
+    <section class="metrics-section" aria-labelledby="h-frame-metrics">
+      <div class="metrics-head">
+        <h2 id="h-frame-metrics">Thông số khung hiện tại</h2>
+        <span id="metrics-frame-note" class="muted mono small"></span>
+      </div>
+
+      <div class="frame-cards" role="region" aria-label="Thông số quyết định tại khung hình hiện tại">
+        <div class="fig" id="card-p-conflict">
+          <span class="fl">Xác suất xung đột</span>
+          <span class="fv" id="val-p-conflict">—</span>
+          <span class="fsub" id="sub-p-conflict">—</span>
+        </div>
+
+        <div class="fig" id="card-ttc">
+          <span class="fl">TTC</span>
+          <span class="fv" id="val-ttc">—</span>
+          <span class="fsub" id="sub-ttc">—</span>
+        </div>
+
+        <div class="fig" id="card-actor">
+          <span class="fl">Đối tượng chính &amp; làn</span>
+          <span class="fv fv-s" id="val-actor">—</span>
+          <span class="fsub">
+            <span id="pill-lane" class="pill text-pill">không rõ</span>
+            <span id="sub-actor-dist" class="mono"></span>
+          </span>
+        </div>
+
+        <div class="fig" id="card-action">
+          <span class="fl">Hành động</span>
+          <span class="fv fv-s" id="val-action">—</span>
+          <span class="fsub" id="sub-action">—</span>
+          <span class="action-raw mono muted" id="raw-action" hidden></span>
+        </div>
+
+        <div class="fig" id="card-speed">
+          <span class="fl">Tốc độ xe</span>
+          <span class="fv" id="val-speed">—</span>
+          <span class="fsub" id="sub-speed">—</span>
+        </div>
+      </div>
+
+      <p id="frame-reason" class="card frame-reason" hidden>
+        <span class="frame-reason-label">Nhận định khung này</span>
+        <span id="frame-reason-text"></span>
+      </p>
+    </section>
+
+    <!-- Band 5: Comparison against what actually happened in the video -->
+    <section class="card compare-card" id="sec-compare" aria-labelledby="h-compare">
+      <div class="compare-head">
+        <div class="case-title-wrap">
+          <h2 id="h-compare">So với thực tế</h2>
+          <span id="compare-verdict" class="pill text-pill">—</span>
+        </div>
+        <div class="compare-jumps" id="compare-jumps"></div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-col">
+          <h3>Thực tế trong video</h3>
+          <p id="gt-outcome" class="compare-main">—</p>
+          <dl id="gt-details" class="kv-list"></dl>
+          <p class="muted small compare-gt-note">Thông tin thực tế chỉ dùng để đối chiếu sau khi chạy, không đưa vào mô hình dự đoán.</p>
+        </div>
+
+        <div class="compare-col">
+          <h3>Phản ứng của hệ thống</h3>
+          <dl id="sys-details" class="kv-list"></dl>
+        </div>
+      </div>
+
+      <p id="compare-callout" class="compare-callout" hidden></p>
+      <p id="scale-footnote" class="scale-footnote" hidden></p>
+    </section>
+  </main>
+
+  <script src="./static/nav.js"></script>
+  <script src="./static/dashcam_3d.js?v=4" defer></script>
+  <script src="./static/dashcam_ca.js?v=3" defer></script>
+</body>
+</html>

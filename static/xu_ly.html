@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="./static/theme.js"></script>
+  <link rel="stylesheet" href="./static/theme.css?v=3">
+  <title>VDriSafe · Cách xe xử lý</title>
+  <link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./static/xu_ly.css?v=2">
+</head>
+<body data-page="xu-ly">
+  <header>
+    <div class="brand">
+      <span>VDriSafe</span>
+      <span class="pill live" id="page-pill">Cách xe xử lý</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>Cách xe xử lý</h1>
+      <p class="lead">Cách bộ xử lý chọn hành động từng khung hình và các ràng buộc vật lý xe mà mô phỏng tuân thủ.</p>
+    </div>
+
+    <p id="page-error" class="card status-error" role="alert" hidden></p>
+
+    <!-- Section 1: 6-step decision chain -->
+    <section id="sec-chain" aria-labelledby="h-chain">
+      <h2 id="h-chain">Chuỗi quyết định</h2>
+      <ol id="decision-chain" class="chain-strip" aria-label="Sáu bước trong chuỗi quyết định"></ol>
+    </section>
+
+    <!-- Section 2: Actor priority & severity formula -->
+    <section id="sec-weights" aria-labelledby="h-weights">
+      <h2 id="h-weights">Ưu tiên đối tượng</h2>
+      <div class="tbl-wrap">
+        <table id="weights-table">
+          <thead>
+            <tr>
+              <th scope="col">Đối tượng</th>
+              <th scope="col" class="num">Trọng số mức nặng</th>
+              <th scope="col" class="text-col">Cách xử lý</th>
+            </tr>
+          </thead>
+          <tbody id="weights-body"></tbody>
+        </table>
+      </div>
+      <p class="card formula-card">
+        <span class="muted">Công thức mức nặng:</span>
+        <code id="severity-formula" class="mono"></code>
+      </p>
+    </section>
+
+    <!-- Section 3: Per-frame decision inspector -->
+    <section id="sec-inspector" aria-labelledby="h-inspector">
+      <h2 id="h-inspector">Soi từng khung</h2>
+
+      <div class="card inspector-bar">
+        <div class="ctrl-group">
+          <label for="case-select">Tình huống</label>
+          <select id="case-select" name="case"></select>
+          <span id="case-meta" class="muted mono small"></span>
+        </div>
+
+        <div class="ctrl-group ctrl-frame">
+          <label for="frame-slider">Khung hình</label>
+          <button type="button" id="btn-prev" class="tbtn" aria-label="Khung trước">Trước</button>
+          <input id="frame-slider" type="range" min="0" max="0" step="1" value="0">
+          <button type="button" id="btn-next" class="tbtn" aria-label="Khung sau">Sau</button>
+          <span id="frame-readout" class="mono small" aria-live="polite"></span>
+          <span class="muted small">Phím mũi tên trái / phải để đổi khung</span>
+        </div>
+      </div>
+
+      <div class="risk-figs" id="risk-banner" role="region" aria-label="Tóm tắt rủi ro của khung hiện tại">
+        <div class="fig">
+          <span class="fl">Xác suất xung đột</span>
+          <span class="fv" id="risk-p-conflict">—</span>
+        </div>
+        <div class="fig">
+          <span class="fl">Thời gian tới hành động (TTA)</span>
+          <span class="fv" id="risk-tta">—</span>
+        </div>
+        <div class="fig">
+          <span class="fl">Đối tượng chính</span>
+          <span class="fv fv-s" id="risk-actor">—</span>
+        </div>
+        <div class="fig" id="risk-alert-box">
+          <span class="fl">Cảnh báo</span>
+          <span class="fv fv-s" id="risk-alert">—</span>
+        </div>
+        <div class="fig">
+          <span class="fl">Chế độ xử lý</span>
+          <span class="fv fv-s" id="risk-mode">—</span>
+        </div>
+        <div class="fig">
+          <span class="fl">Phương án đã chọn</span>
+          <span class="fv fv-s" id="risk-chosen">—</span>
+        </div>
+        <div class="fig">
+          <span class="fl">Tốc độ xe</span>
+          <span class="fv" id="risk-ego-v">—</span>
+        </div>
+      </div>
+
+      <p id="candidates-note" class="cand-note muted small" aria-live="polite" hidden></p>
+
+      <div class="inspector-grid">
+        <div class="tbl-wrap">
+          <table class="cand-table" id="candidates-table">
+            <thead>
+              <tr>
+                <th scope="col">Phương án</th>
+                <th scope="col" class="num">Rủi ro</th>
+                <th scope="col" class="num">Chi phí</th>
+                <th scope="col" class="bar-col">Tổng</th>
+                <th scope="col" class="num">P(chạm)</th>
+              </tr>
+            </thead>
+            <tbody id="candidates-body"></tbody>
+          </table>
+        </div>
+
+        <div class="card topdown-card">
+          <div class="topdown-head">
+            <h3>Góc nhìn từ trên xuống quanh xe</h3>
+            <span id="topdown-scale" class="mono muted small"></span>
+          </div>
+          <svg
+            id="topdown-svg"
+            class="topdown-svg"
+            viewBox="0 0 400 200"
+            role="img"
+            aria-labelledby="topdown-title"
+          >
+            <title id="topdown-title">Góc nhìn từ trên xuống quanh xe và quỹ đạo dự đoán</title>
+          </svg>
+          <ul id="topdown-legend" class="svg-legend" aria-label="Chú giải quỹ đạo"></ul>
+          <p id="topdown-actors-note" class="mono muted actors-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Vehicle physics comparison & fleet ABS policy -->
+    <section id="sec-physics" aria-labelledby="h-physics">
+      <h2 id="h-physics">Vật lý xe</h2>
+      <div class="tbl-wrap">
+        <table id="physics-table">
+          <thead>
+            <tr>
+              <th scope="col">Thành phần</th>
+              <th scope="col" class="text-col">Unity (đầy đủ)</th>
+              <th scope="col" class="text-col">Python chạy thử (rút gọn)</th>
+            </tr>
+          </thead>
+          <tbody id="physics-body"></tbody>
+        </table>
+      </div>
+
+      <h3 class="sub">Chính sách ABS của đội xe trong mô phỏng</h3>
+      <div class="tbl-wrap">
+        <table class="fleet-table" id="fleet-abs-table">
+          <thead>
+            <tr>
+              <th scope="col">Loại phương tiện</th>
+              <th scope="col" class="num">Tỉ lệ không có ABS</th>
+              <th scope="col" class="bar-col">Tỉ lệ có ABS</th>
+            </tr>
+          </thead>
+          <tbody id="fleet-abs-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="./static/nav.js"></script>
+  <script src="./static/xu_ly.js" defer></script>
+</body>
+</html>

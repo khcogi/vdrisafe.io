@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+    <defs>
+      <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#172554"/></linearGradient>
+      <linearGradient id="shG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#10b981"/></linearGradient>
+      <linearGradient id="vG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient>
+    </defs>
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgG)" stroke="#334155" stroke-width="2"/>
+    <path d="M32 34 A42 42 0 0 1 96 34" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+    <path d="M42 41 A30 30 0 0 1 86 41" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+    <path d="M64 24 L98 37 V66 C98 88 83 102 64 110 C45 102 30 88 30 66 V37 Z" fill="rgba(15,23,42,0.72)" stroke="url(#shG)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M44 49 L64 91 L84 49 L73.5 49 L64 71 L54.5 49 Z" fill="url(#vG)"/>
+    <line x1="64" y1="45" x2="64" y2="56" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="64" cy="91" r="3.5" fill="#10b981"/>
+  </svg>

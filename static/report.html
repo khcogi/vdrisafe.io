@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./static/theme.js"></script>
+<link rel="stylesheet" href="./static/theme.css?v=3">
+<link rel="stylesheet" href="./static/report_v74.css?v=2">
+<link rel="stylesheet" href="./static/report.css?v=1">
+<link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+<title>VDriSafe · Biên bản giám định</title>
+<style>
+  :root { --paper: #e8e9e6; --ink: #1c1c1a; --ink-2: #4b4b45; --rule: #9e9f9b; --rule-2: #c7c8c4; --red: #c8102e; --blue: #0057a8; --yellow: #f2b705;
+          --f-text: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; --f-num: Consolas, "Cascadia Mono", "Courier New", monospace; }
+  :root[data-theme] { --ink: #1c1c1a; --ink-2: #4b4b45; --rule: #9e9f9b; --rule-2: #c7c8c4; --red: #c8102e; --blue: #0057a8; --yellow: #f2b705; }
+  .page { color: #1c1c1a; }
+  .bar button { color: #1c1c1a; border-color: #1c1c1a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--f-text); font-size: 12.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  .page { width: 210mm; min-height: 297mm; margin: 12px auto; background: #fbfaf5; padding: 12mm 13mm; border: 1px solid var(--rule); }
+  .bar { display: flex; justify-content: space-between; align-items: center; width: 210mm; margin: 12px auto 0; }
+  .bar button { font: inherit; border: 1px solid var(--ink); background: #fbfaf5; padding: 4px 12px; cursor: pointer; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  h2 { font-size: 13.5px; margin: 10px 0 4px; font-weight: 600; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+  .head .no { font-family: var(--f-num); font-size: 12px; text-align: right; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 2px 4px; border-bottom: 1px solid var(--rule-2); vertical-align: top; text-align: left; }
+  th { font-weight: 400; color: var(--ink-2); }
+  td.n, th.n { text-align: right; font-family: var(--f-num); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .kv td:first-child { color: var(--ink-2); width: 44%; }
+  .kv td:last-child { font-family: var(--f-num); }
+  .sym { width: 13px; height: 13px; vertical-align: -2px; }
+  .hit { color: var(--red); font-weight: 700; }
+  .note { color: var(--ink-2); font-size: 11.5px; }
+  .reason { border-left: 3px solid var(--blue); padding: 2px 8px; margin: 4px 0; }
+  svg.chart { width: 100%; height: 130px; display: block; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .sign div { border-top: 1px solid var(--ink); padding-top: 3px; color: var(--ink-2); font-size: 11.5px; height: 46px; }
+  @page { size: A4; margin: 0; }
+  @media print { body { background: none; color: #1c1c1a; } .bar { display: none; } .page { margin: 0; border: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>Bản in một trang. Bấm In, chọn "Lưu dưới dạng PDF" để lưu ngay trên máy này.</span><button type="button" onclick="window.print()">In</button></div>
+<section id="report-v74" class="v74-section" data-src="/api/v1/report/v74" aria-label="Kết quả v7.4"></section>
+<main class="page" id="page"><p>Đang tải biên bản...</p></main>
+<script type="module" src="./static/report.js"></script>
+<script type="module" src="./static/report_v74.js"></script>
+</body>
+</html>

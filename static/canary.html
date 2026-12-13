@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./static/theme.js"></script>
+<link rel="stylesheet" href="./static/theme.css?v=3">
+<title>VDriSafe · Video Unity 6 3D Trước/Sau Xử lý &amp; Canary v7.3-b4</title>
+<link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+<style>
+  :root {
+    --panel-2: var(--panel2); --border: var(--line);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .title-wrap { display: flex; align-items: center; gap: 10px; }
+  .mark { font-weight: 700; letter-spacing: 0.04em; color: var(--accent); font-size: 14px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .btn, a.btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 6px; font-size: 13px; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--sel-bg); border-color: var(--accent); color: var(--text); font-weight: 600; }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .layout {
+    display: grid; grid-template-columns: 310px 1fr; gap: 14px; padding: 14px 18px; flex: 1; min-height: 0;
+  }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+  .sidebar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: calc(100vh - 86px);
+  }
+  .case-btn {
+    text-align: left; width: 100%; padding: 9px 10px; border-radius: 7px;
+    background: transparent; color: var(--text); border: 1px solid transparent; cursor: pointer;
+  }
+  .case-btn:hover { background: var(--panel-2); border-color: var(--border); }
+  .case-btn.active { background: var(--sel-bg); border-color: var(--accent); }
+  .case-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--panel2); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .badge.ba { background: var(--ok-bg); color: var(--ok-text); }
+  .case-desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .stage {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .video-box {
+    background: #000; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); min-height: 360px;
+  }
+  video { width: 100%; max-height: calc(100vh - 230px); display: block; outline: none; }
+  .meta {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .kbd { background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 11px; color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <span class="mark">VDriSafe</span>
+    <h1>Video Unity 6 3D: Trước / Sau Xử lý v2.2 &amp; Kiểm định Vật lý Canary v7.3-b4</h1>
+  </div>
+  <div class="nav-links">
+    <a class="btn" href="/">Demo Trình diễn</a>
+    <a class="btn" href="https://vdrisafe.tail9f57cd.ts.net/eval">Tập Test: Trước / Sau (Live)</a>
+    <a class="btn" href="https://vdrisafe.tail9f57cd.ts.net/annotate">Gán nhãn Xung đột</a>
+    <a class="btn" href="https://vdrisafe.tail9f57cd.ts.net/truc-tiep">Video thật → 3D</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="caseList" aria-label="Danh sách 11 tập Canary"></aside>
+
+  <main class="stage">
+    <div class="toolbar">
+      <div class="group">
+        <button id="mode4v" class="btn active" type="button">4 Góc Nhìn 3D (Front · Chase · Top · Orbit)</button>
+        <button id="modeBA" class="btn" type="button">So Sánh Song Song Trước / Sau (Unity 6 3D)</button>
+      </div>
+      <div class="group">
+        <button id="stepBack" class="btn" type="button" title="Lùi 1 khung 0.1s (phím mũi tên trái)">-0.1s</button>
+        <button id="stepFwd" class="btn" type="button" title="Tiến 1 khung 0.1s (phím mũi tên phải)">+0.1s</button>
+        <button class="btn spd" data-spd="0.25" type="button">0.25x</button>
+        <button class="btn spd active" data-spd="0.5" type="button">0.5x</button>
+        <button class="btn spd" data-spd="1" type="button">1x</button>
+        <button class="btn spd" data-spd="2" type="button">2x</button>
+        <button id="jumpImpact" class="btn" type="button" hidden>Tới lúc va chạm</button>
+        <a id="dlBtn" class="btn" download>Tải MP4</a>
+      </div>
+    </div>
+
+    <div class="video-box">
+      <video id="player" controls autoplay loop playsinline></video>
+    </div>
+
+    <div class="meta">
+      <div id="caption">Đang tải danh sách video Canary...</div>
+      <div>
+        Phím tắt: <span class="kbd">Space</span> phát/dừng · <span class="kbd">←</span>/<span class="kbd">→</span> từng khung 0.1s ·
+        <span class="kbd">B</span> đổi 4 góc / Trước-Sau · <span class="kbd">1</span>–<span class="kbd">8</span> chọn tập
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const IS_FILE = location.protocol === 'file:';
+const MANIFEST_URL = IS_FILE ? './manifest.json' : '/api/v1/canary/manifest';
+const videoUrl = (name) => IS_FILE ? './' + name : '/api/v1/canary/video/' + encodeURIComponent(name);
+
+let cases = [];
+let curIdx = 0;
+let curMode = 'ba'; // default Before/After when available, else 4view
+let curSpeed = 0.5;
+
+const elList = document.getElementById('caseList');
+const elPlayer = document.getElementById('player');
+const elCaption = document.getElementById('caption');
+const elMode4v = document.getElementById('mode4v');
+const elModeBA = document.getElementById('modeBA');
+const elJump = document.getElementById('jumpImpact');
+const elDl = document.getElementById('dlBtn');
+
+function renderList() {
+  elList.innerHTML = '';
+  cases.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'case-btn' + (i === curIdx ? ' active' : '');
+    const isUnityEv = String(c.code || '').startsWith('U');
+    const baTag = isUnityEv
+      ? '<span class="badge ba">Unity 3D: Tránh hoàn toàn</span>'
+      : (c.video_before_after ? '<span class="badge ba">Trước / Sau</span>' : '<span class="badge">4 góc</span>');
+    b.innerHTML = `
+      <div class="case-head"><span>${c.code} · ${c.duration_s.toFixed(1)}s</span>${baTag}</div>
+      <div class="case-desc">${c.title_vi.replace(/^[CU]\d+\s*—\s*/, '')}</div>
+    `;
+    b.onclick = () => selectCase(i);
+    elList.appendChild(b);
+  });
+}
+
+function selectCase(idx, keepMode = false) {
+  if (!cases.length) return;
+  curIdx = (idx + cases.length) % cases.length;
+  const c = cases[curIdx];
+  if (!keepMode) {
+    curMode = c.video_before_after ? 'ba' : '4v';
+  } else if (curMode === 'ba' && !c.video_before_after) {
+    curMode = '4v';
+  }
+  elModeBA.disabled = !c.video_before_after;
+  elMode4v.classList.toggle('active', curMode === '4v');
+  elModeBA.classList.toggle('active', curMode === 'ba');
+
+  const fname = curMode === 'ba' ? c.video_before_after : c.video_4view;
+  const url = videoUrl(fname);
+  elPlayer.src = url;
+  elPlayer.playbackRate = curSpeed;
+  elPlayer.play().catch(() => {});
+  elDl.href = url;
+  elDl.download = fname;
+
+  const impactT = c.collision_t != null ? c.collision_t : (c.code === 'C5' ? 6.4 : null);
+  if (impactT != null) {
+    elJump.hidden = false;
+    elJump.onclick = () => { elPlayer.currentTime = Math.max(0, impactT - 1.2); elPlayer.play().catch(() => {}); };
+  } else {
+    elJump.hidden = true;
+  }
+
+  const sizeKb = curMode === 'ba' ? c.size_ba_kb : c.size_4view_kb;
+  elCaption.textContent = `${c.title_vi} | ${c.n_frames} khung @ 10 Hz (${sizeKb} KB) | tốc độ ${curSpeed}x`;
+  renderList();
+}
+
+elMode4v.onclick = () => { curMode = '4v'; selectCase(curIdx, true); };
+elModeBA.onclick = () => { if (cases[curIdx]?.video_before_after) { curMode = 'ba'; selectCase(curIdx, true); } };
+document.getElementById('stepBack').onclick = () => { elPlayer.pause(); elPlayer.currentTime = Math.max(0, elPlayer.currentTime - 0.1); };
+document.getElementById('stepFwd').onclick = () => { elPlayer.pause(); elPlayer.currentTime = Math.min(elPlayer.duration || 999, elPlayer.currentTime + 0.1); };
+
+document.querySelectorAll('.spd').forEach((btn) => {
+  btn.onclick = () => {
+    curSpeed = parseFloat(btn.dataset.spd);
+    elPlayer.playbackRate = curSpeed;
+    document.querySelectorAll('.spd').forEach((x) => x.classList.toggle('active', x === btn));
+    const c = cases[curIdx];
+    if (c) {
+      const sizeKb = curMode === 'ba' ? c.size_ba_kb : c.size_4view_kb;
+      elCaption.textContent = `${c.title_vi} | ${c.n_frames} khung @ 10 Hz (${sizeKb} KB) | tốc độ ${curSpeed}x`;
+    }
+  };
+});
+
+elPlayer.addEventListener('loadedmetadata', () => { elPlayer.playbackRate = curSpeed; });
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); elPlayer.paused ? elPlayer.play() : elPlayer.pause(); }
+  else if (e.code === 'ArrowLeft') { e.preventDefault(); elPlayer.pause(); elPlayer.currentTime = Math.max(0, elPlayer.currentTime - 0.1); }
+  else if (e.code === 'ArrowRight') { e.preventDefault(); elPlayer.pause(); elPlayer.currentTime = Math.min(elPlayer.duration || 999, elPlayer.currentTime + 0.1); }
+  else if (e.key === 'b' || e.key === 'B') {
+    if (cases[curIdx]?.video_before_after) { curMode = curMode === 'ba' ? '4v' : 'ba'; selectCase(curIdx, true); }
+  } else if (e.key >= '1' && e.key <= '8') {
+    const idx = parseInt(e.key, 10) - 1;
+    if (idx < cases.length) selectCase(idx);
+  }
+});
+
+fetch(MANIFEST_URL)
+  .then((r) => r.json())
+  .then((data) => {
+    cases = data;
+    // Start on C5 (Train 427 + Bus) or C1 (Night headlights) based on ?c= query
+    const q = new URLSearchParams(location.search).get('c');
+    const startIdx = q ? Math.max(0, cases.findIndex((x) => x.code.toLowerCase() === q.toLowerCase())) : 0;
+    selectCase(startIdx);
+  })
+  .catch((err) => {
+    elCaption.textContent = 'Không tải được manifest video Canary: ' + err;
+  });
+</script>
+<script src="./static/nav.js"></script>
+</body>
+</html>

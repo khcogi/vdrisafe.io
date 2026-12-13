@@ -1,0 +1,20 @@
+/* shared look of the plain info pages (pipeline, brand): light page under the shared nav */
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, 'Segoe UI', sans-serif; color: #1b1f24; background: #f6f7f9; }
+main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+h1 { margin: 4px 0 2px; font-size: 22px; } h2 { margin: 22px 0 8px; font-size: 15px; }
+.lead { margin: 0 0 12px; color: #596270; max-width: 70ch; }
+.muted { color: #596270; font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.card { background: #fff; border: 1px solid #d9dde3; border-radius: 6px; padding: 10px 12px; }
+.card h3 { margin: 0 0 4px; font-size: 13px; } .card p { margin: 0; font-size: 13px; color: #3c4450; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; counter-reset: st; }
+.stage { position: relative; background: #fff; border: 1px solid #d9dde3; border-top: 3px solid #38bdf8; border-radius: 6px; padding: 10px 12px; }
+.stage::before { counter-increment: st; content: counter(st); display: inline-block; width: 20px; height: 20px; line-height: 20px; margin-bottom: 4px; border-radius: 50%; background: #1b1f24; color: #fff; font-size: 12px; text-align: center; }
+.stage h3 { margin: 0 0 2px; font-size: 14px; } .stage p { margin: 0; font-size: 12.5px; color: #3c4450; }
+.stage .n { display: block; margin-top: 6px; font: 600 13px ui-monospace, Consolas, monospace; color: #1b1f24; }
+table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid #d9dde3; font-size: 13px; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid #e6e9ee; } th:first-child, td:first-child { text-align: left; }
+th { background: #eef0f3; font-weight: 600; }
+.tbl-wrap { overflow-x: auto; }
+@media (max-width: 640px) { main { padding: 12px; } }

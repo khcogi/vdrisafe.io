@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./static/theme.js"></script>
+<link rel="stylesheet" href="./static/theme.css?v=3">
+<title>VDriSafe · Studio Gán nhãn Xung đột &amp; Biểu hiện Nguy cơ</title>
+<link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./static/annotate.css">
+</head>
+<body>
+
+<header class="page-header">
+  <!-- nav.js prepends .site-nav inside body > header -->
+  <div class="studio-bar">
+    <div class="bar-left">
+      <button type="button" class="sbtn icon-only mob-only" id="btnMobEpisodes" aria-label="Mở danh sách tình huống" title="Danh sách tình huống">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <button type="button" class="sbtn icon-only desk-only" id="btnToggleLeft" aria-label="Ẩn hoặc hiện danh sách tình huống" title="Ẩn/hiện cột tình huống">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+      <div class="studio-brand">
+        <span class="studio-mark">STUDIO</span>
+        <span class="studio-title">Gán nhãn Xung đột</span>
+      </div>
+      <span class="pill ok" id="sumBadge">Đang tải...</span>
+      <div class="ep-pill" id="epPill" hidden>
+        <span class="split-chip" id="epPillSplit">-</span>
+        <span class="ep-pill-id num" id="epPillId">-</span>
+      </div>
+    </div>
+
+    <div class="bar-right">
+      <button type="button" class="sbtn desk-only" id="btnUndo" title="Hoàn tác (Ctrl+Z)" disabled>↶ Hoàn tác</button>
+      <button type="button" class="sbtn desk-only" id="btnRedo" title="Làm lại (Ctrl+Y)" disabled>↷ Làm lại</button>
+      <button type="button" class="sbtn" id="btnHelpTop" aria-haspopup="dialog" aria-expanded="false" aria-controls="kbdPopover" title="Bảng phím tắt (?)">
+        <span class="kbd-dot">?</span><span class="lbl-hide-sm"> Phím tắt</span>
+      </button>
+      <a class="sbtn desk-only" id="exportJsonlTop" href="/api/v1/annotations/export.jsonl" title="Tải toàn bộ nhãn tay định dạng JSONL">Xuất JSONL</a>
+      <button type="button" class="sbtn save-quick mob-only" id="btnMobSaveTop" title="Lưu nhãn (S)" disabled>Lưu</button>
+    </div>
+  </div>
+</header>
+
+<div class="studio-body" id="studioBody">
+
+  <!-- LEFT: Episode Browser -->
+  <aside class="col col-episodes" id="colEpisodes" aria-label="Danh sách tình huống">
+    <div class="sec-h">
+      <div class="sec-h-title">
+        <span>Tình huống</span>
+        <span class="count-pill num" id="epCountBadge">0</span>
+      </div>
+      <div class="sec-h-acts">
+        <a class="sbtn sm" id="exportJsonlSide" href="/api/v1/annotations/export.jsonl" title="Tải toàn bộ nhãn tay định dạng JSONL sẵn sàng huấn luyện">JSONL</a>
+        <button type="button" class="sbtn sm icon-only mob-only" id="btnCloseEpisodes" aria-label="Đóng danh sách">✕</button>
+      </div>
+    </div>
+
+    <div class="filter-panel">
+      <div class="filter-row">
+        <label class="sr-only" for="spSel">Lọc tập dữ liệu</label>
+        <select id="spSel" title="Lọc theo tập dữ liệu">
+          <option value="all">Mọi tập</option>
+          <option value="test" selected>Test</option>
+          <option value="test_unseen_map">Bản đồ lạ</option>
+          <option value="demo_heldout">Demo (có Cam)</option>
+          <option value="val">Val</option>
+          <option value="train">Train</option>
+          <option value="real">Dashcam thật</option>
+        </select>
+        <label class="sr-only" for="epSearch">Tìm tình huống</label>
+        <input id="epSearch" type="search" placeholder="Tìm bản đồ / mã..." autocomplete="off">
+      </div>
+
+      <!-- Status chips synchronized with hidden #annFilter select for parity -->
+      <select id="annFilter" class="sr-only" aria-label="Lọc trạng thái gán nhãn">
+        <option value="all">Tất cả</option>
+        <option value="yes">Đã gán nhãn</option>
+        <option value="no">Chưa gán nhãn</option>
+      </select>
+      <div class="status-chips" id="annChips" role="group" aria-label="Lọc trạng thái gán nhãn">
+        <button type="button" class="schip active" data-ann="all">Tất cả <span class="num" id="cntAnnAll">0</span></button>
+        <button type="button" class="schip" data-ann="yes">Đã gán <span class="num" id="cntAnnYes">0</span></button>
+        <button type="button" class="schip" data-ann="no">Chưa gán <span class="num" id="cntAnnNo">0</span></button>
+      </div>
+    </div>
+
+    <div class="ep-list" id="epList" role="listbox" aria-label="Danh sách tình huống"></div>
+  </aside>
+
+  <!-- CENTER: CVAT Tool Rail + Frame Viewer (BEV 2D/3D + Camera) + Bottom Event Track -->
+  <main class="studio-center" id="centerWorkspace">
+    <div class="workspace-upper">
+
+      <!-- Compact CVAT Vertical Tool Rail (horizontal on mobile) -->
+      <aside class="tool-rail" id="toolRail" aria-label="Công cụ gán nhãn">
+        <button type="button" class="rail-btn active" id="modeZoneBtn" data-tool="zone" title="Đặt Vùng Xung đột trên BEV (P)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <span class="rail-kbd">P</span>
+        </button>
+        <button type="button" class="rail-btn" id="modeActorBtn" data-tool="actor" title="Chọn Tác nhân Nguy cơ trên BEV (A)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          <span class="rail-kbd">A</span>
+        </button>
+
+        <div class="rail-sep" aria-hidden="true"></div>
+
+        <button type="button" class="rail-btn active" id="view2dBtn" data-bev-view="2d" title="Góc nhìn BEV 2D trên xuống">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>
+          <span class="rail-kbd">2D</span>
+        </button>
+        <button type="button" class="rail-btn" id="view3dBtn" data-bev-view="3d" title="Góc nhìn Phối cảnh 3D LiDAR (kéo để xoay)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+          <span class="rail-kbd">3D</span>
+        </button>
+
+        <div class="rail-sep" aria-hidden="true"></div>
+
+        <button type="button" class="rail-btn active" id="laySplitBtn" data-layout="split" title="Xem song song BEV + Camera">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>
+        </button>
+        <button type="button" class="rail-btn" id="layBevBtn" data-layout="bev" title="Phóng to khung BEV / 3D">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button type="button" class="rail-btn" id="layCamBtn" data-layout="cam" title="Phóng to khung Camera">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3"/></svg>
+        </button>
+
+        <div class="rail-sep" aria-hidden="true"></div>
+
+        <button type="button" class="rail-btn" id="btnReset3d" title="Đặt lại góc nhìn 3D (0)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <span class="rail-kbd">0</span>
+        </button>
+      </aside>
+
+      <!-- Main Stage Area -->
+      <div class="stage-wrap">
+        <!-- Friendly Empty State when no episode is loaded -->
+        <div class="empty-stage" id="emptyStage">
+          <div class="empty-card">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            </div>
+            <h1 class="empty-title" id="emptyTitle">Chưa có nhãn nào — chọn một tình huống bên trái để bắt đầu</h1>
+            <p class="empty-sub" id="emptySub">
+              Mở một tập dữ liệu từ cột bên trái để xem khung BEV / LiDAR và ảnh Camera, đặt 4 mốc thời gian xung đột và lưu nhãn chuẩn hóa.
+            </p>
+            <div class="empty-steps">
+              <div class="estep"><span class="estep-n">1</span>Chọn tập ở cột trái</div>
+              <div class="estep"><span class="estep-n">2</span>Chấm vùng xung đột &amp; mốc <strong>I / O</strong></div>
+              <div class="estep"><span class="estep-n">3</span>Chọn biểu hiện, xử lý &amp; bấm <strong>S</strong> để lưu</div>
+            </div>
+            <button type="button" class="sbtn primary mob-only" id="btnEmptyOpenEps">Mở danh sách tình huống</button>
+          </div>
+        </div>
+
+        <!-- Active Dual Frame Viewer -->
+        <div class="stage-grid" id="activeStage" hidden>
+          <!-- Pane 1: BEV 2D / 3D LiDAR Canvas -->
+          <section class="pane-card" id="paneBev" aria-label="Khung bản đồ BEV và 3D">
+            <div class="pane-h">
+              <div class="pane-title-grp">
+                <span class="pane-title">Bản đồ BEV / LiDAR</span>
+                <div class="seg sm" id="bevViewSeg" role="group" aria-label="Chế độ hiển thị BEV">
+                  <button type="button" class="active" data-bev-view="2d">BEV 2D</button>
+                  <button type="button" data-bev-view="3d">3D</button>
+                </div>
+              </div>
+              <div class="pane-meta">
+                <span class="pill" id="bevMode">Chế độ: Đặt vùng xung đột</span>
+                <span class="pill num" id="bevCoords">-</span>
+              </div>
+            </div>
+
+            <div class="bev-wrap" id="bevWrap">
+              <canvas id="bevCv" class="bev" width="560" height="340"></canvas>
+              <div class="vp-hint" id="bevHint">Bấm trên mặt bằng để đặt vùng xung đột · J/K bước khung</div>
+            </div>
+
+            <div class="pane-f">
+              <div class="legend-strip">
+                <span><i class="ldot" style="background:#38bdf8"></i>Xe Ego / Xe máy</span>
+                <span><i class="ldot" style="background:#f59e0b"></i>Người đi bộ</span>
+                <span><i class="ldot" style="background:#22c55e"></i>Ô tô / Khác</span>
+                <span><i class="ldot" style="background:#ef4444"></i>Nguy cơ / Vùng xung đột</span>
+              </div>
+              <span class="num muted-txt" id="bevActorCount">0 vật thể</span>
+            </div>
+          </section>
+
+          <!-- Pane 2: Synced Camera Viewport -->
+          <section class="pane-card" id="paneCam" aria-label="Khung ảnh Camera đồng bộ">
+            <div class="pane-h">
+              <div class="pane-title-grp">
+                <span class="pane-title">Camera đồng bộ</span>
+              </div>
+              <div class="pane-meta">
+                <span class="pill num" id="camUv">-</span>
+                <button type="button" class="sbtn xs" id="btnClearCamPin" hidden title="Xóa tọa độ ảnh (u, v)">Xóa ghim</button>
+              </div>
+            </div>
+
+            <div class="cam-box" id="camBox">
+              <div class="cam-stage" id="camStage">
+                <img id="camImg" alt="Ảnh Camera đồng bộ" style="display:none">
+                <div id="camPin" class="cam-pin"></div>
+              </div>
+              <div id="noCamTxt" class="no-cam-msg">
+                Tập này chỉ có dữ liệu LiDAR (chọn Demo có Cam hoặc Dashcam thật để xem ảnh Camera).
+              </div>
+            </div>
+
+            <div class="pane-f">
+              <span class="muted-txt">Chuẩn DRAMA-X / MM-AU / ROAD-R: bấm trực tiếp lên ảnh để chấm tọa độ <code>(u, v)</code>.</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM: Event Track + Transport Controls + Keyboard Shortcuts Popover -->
+    <section class="timeline-dock" aria-label="Thanh thời gian và rãnh sự kiện">
+      <div class="tl-controls">
+        <div class="tl-transport">
+          <button type="button" class="sbtn sm" id="firstBtn" title="Khung đầu">|◀</button>
+          <button type="button" class="sbtn sm desk-only" id="prev10Btn" title="Lùi 10 khung ([)">◀◀</button>
+          <button type="button" class="sbtn sm" id="prevBtn" title="Lùi 1 khung (J hoặc ←)">◀</button>
+          <button type="button" class="sbtn sm primary" id="playBtn" title="Chạy / Dừng (Space)">Chạy</button>
+          <button type="button" class="sbtn sm" id="nextBtn" title="Tiến 1 khung (K hoặc →)">▶</button>
+          <button type="button" class="sbtn sm desk-only" id="next10Btn" title="Tiến 10 khung (])">▶▶</button>
+          <button type="button" class="sbtn sm" id="lastBtn" title="Khung cuối">▶|</button>
+
+          <select class="speed-sel" id="speedSel" title="Tốc độ phát" aria-label="Tốc độ phát">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="2">2x</option>
+          </select>
+
+          <input id="frameJump" class="frame-jump num" type="number" min="0" max="0" value="0" aria-label="Số khung hiện tại" title="Nhập số khung để nhảy tới">
+          <span id="frReadout" class="fr-readout num">Chưa mở tập</span>
+        </div>
+
+        <input id="frSlider" class="fr-slider" type="range" min="0" max="0" value="0" aria-label="Thanh trượt khung hình">
+
+        <div class="mstrip" id="mstrip" role="group" aria-label="Đặt nhanh mốc thời gian">
+          <button type="button" class="mbtn m-onset" id="mBtnOnset" data-cap-t="t_precursor_onset" title="Đặt mốc Vào / Bắt đầu biểu hiện (I hoặc 1)"><kbd>I</kbd> Vào</button>
+          <button type="button" class="mbtn m-crit" id="mBtnCrit" data-cap-t="t_critical" title="Đặt điểm tới hạn xử lý (2)"><kbd>2</kbd> Tới hạn</button>
+          <button type="button" class="mbtn m-imp" id="mBtnImp" data-cap-t="t_impact_or_min_ttc" title="Đặt mốc Chạm / Min TTC (3)"><kbd>3</kbd> Chạm</button>
+          <button type="button" class="mbtn m-res" id="mBtnRes" data-cap-t="t_resolved" title="Đặt mốc Ra / Hết nguy cơ (O hoặc 4)"><kbd>O</kbd> Ra</button>
+          <button type="button" class="mbtn m-brake" id="mBtnBrake" title="Đặt mốc Phải phanh trước (B)"><kbd>B</kbd> Phanh</button>
+
+          <div class="help-wrap">
+            <button type="button" class="sbtn sm" id="btnHelpBottom" aria-haspopup="dialog" aria-expanded="false" aria-controls="kbdPopover" title="Xem tất cả phím tắt (?)">? Phím tắt</button>
+            <div class="kbd-popover" id="kbdPopover" role="dialog" aria-modal="false" aria-labelledby="kbdPopTitle" hidden>
+              <div class="kbd-pop-h">
+                <span id="kbdPopTitle">Phím tắt Studio</span>
+                <button type="button" class="sbtn xs icon-only" id="btnCloseHelp" aria-label="Đóng bảng phím tắt">✕</button>
+              </div>
+              <div class="kbd-pop-body">
+                <div class="kbd-sec">Điều khiển khung hình</div>
+                <div class="kbd-row"><span><kbd>J</kbd> / <kbd>K</kbd> hoặc <kbd>←</kbd> / <kbd>→</kbd></span><span>Lùi / Tiến 1 khung</span></div>
+                <div class="kbd-row"><span><kbd>[</kbd> / <kbd>]</kbd></span><span>Lùi / Tiến 10 khung</span></div>
+                <div class="kbd-row"><span><kbd>Space</kbd></span><span>Chạy / Dừng phát</span></div>
+
+                <div class="kbd-sec">Mốc thời gian &amp; Sự kiện</div>
+                <div class="kbd-row"><span><kbd>I</kbd> hoặc <kbd>1</kbd></span><span>Mốc Vào (Bắt đầu biểu hiện)</span></div>
+                <div class="kbd-row"><span><kbd>2</kbd></span><span>Điểm tới hạn xử lý</span></div>
+                <div class="kbd-row"><span><kbd>3</kbd></span><span>Mốc Chạm / Min TTC</span></div>
+                <div class="kbd-row"><span><kbd>O</kbd> hoặc <kbd>4</kbd></span><span>Mốc Ra (Hết nguy cơ)</span></div>
+                <div class="kbd-row"><span><kbd>B</kbd></span><span>Đặt mốc Phải phanh trước</span></div>
+
+                <div class="kbd-sec">Công cụ &amp; Lưu trữ</div>
+                <div class="kbd-row"><span><kbd>P</kbd> / <kbd>A</kbd></span><span>Đặt vùng xung đột / Chọn tác nhân</span></div>
+                <div class="kbd-row"><span><kbd>0</kbd></span><span>Đặt lại góc nhìn 3D</span></div>
+                <div class="kbd-row"><span><kbd>S</kbd> hoặc <kbd>Ctrl+S</kbd></span><span>Lưu nhãn lên máy chủ</span></div>
+                <div class="kbd-row"><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></span><span>Hoàn tác / Làm lại</span></div>
+                <div class="kbd-row"><span><kbd>?</kbd> / <kbd>Esc</kbd></span><span>Mở bảng phím tắt / Đóng</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tl-track-wrap" id="tlTrackWrap">
+        <div class="tl-track-labels" aria-hidden="true">
+          <span>Sự kiện &amp; Mốc</span>
+          <span>Tốc độ Ego</span>
+        </div>
+        <canvas id="tlCanvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT: Schema-driven Label Inspector (Bottom Sheet on Mobile <= 960px) -->
+  <aside class="col col-inspector" id="colInspector" aria-label="Hồ sơ gán nhãn xung đột">
+    <!-- Mobile Bottom Sheet Handle -->
+    <div class="sheet-handle" id="sheetHandle" role="button" tabindex="0" aria-expanded="false" aria-controls="colInspector">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-bar">
+        <div class="sheet-bar-left">
+          <span class="sheet-title">Hồ sơ nhãn</span>
+          <span class="pill sm" id="sheetBadge">Chưa chọn tập</span>
+        </div>
+        <div class="sheet-bar-right">
+          <button type="button" class="sbtn xs" id="btnSheetToggle">Mở rộng ▲</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-h desk-sec-h">
+      <div class="sec-h-title">
+        <span>Hồ sơ gán nhãn</span>
+        <span class="pill" id="curEpLbl">-</span>
+      </div>
+      <span class="dirty-pill" id="dirtyBadge" hidden>Chưa lưu</span>
+    </div>
+
+    <!-- Inspector Tabs -->
+    <div class="itabs" role="tablist" aria-label="Mục hồ sơ nhãn">
+      <button type="button" class="itab active" role="tab" aria-selected="true" data-itab="form">Nhãn &amp; Xử lý</button>
+      <button type="button" class="itab" role="tab" aria-selected="false" data-itab="actors">Tác nhân <span class="tab-cnt num" id="cntActors">0</span></button>
+      <button type="button" class="itab" role="tab" aria-selected="false" data-itab="check">Kiểm lỗi <span class="tab-cnt num" id="cntCheck">0</span></button>
+    </div>
+
+    <!-- Inspector Empty State (shown when no episode loaded) -->
+    <div class="inspector-empty" id="inspectorEmpty">
+      <p class="insp-empty-msg" id="inspEmptyMsg">Chưa có nhãn nào — chọn một tình huống bên trái để bắt đầu</p>
+      <p class="insp-empty-sub">Biểu mẫu biểu hiện nguy cơ, mức độ, bộ ba ROAD-R và xử lý mẫu được nạp trực tiếp từ lược đồ máy chủ.</p>
+    </div>
+
+    <!-- Active Inspector Scrollable Content -->
+    <div class="form" id="formBody" hidden>
+      <!-- TAB 1: Schema-driven Form -->
+      <div class="ipane active" id="ipane-form" role="tabpanel">
+        <div class="ev-tabs-bar">
+          <div class="ev-tabs" id="evTabs"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">1. 4 Mốc thời gian (MM-AU / CAP)</span>
+          </div>
+          <div class="row2">
+            <div class="fld">
+              <label for="f_t_pre"><span class="dot-lbl"><i class="ldot" style="background:#d97706"></i>Bắt đầu biểu hiện (s)</span> <button type="button" class="mini-btn" data-cap-t="t_precursor_onset" title="Phím I hoặc 1">Lấy t</button></label>
+              <input id="f_t_pre" type="number" step="0.1" placeholder="VD: 3.4">
+            </div>
+            <div class="fld">
+              <label for="f_t_crit"><span class="dot-lbl"><i class="ldot" style="background:#ea580c"></i>Điểm tới hạn (s)</span> <button type="button" class="mini-btn" data-cap-t="t_critical" title="Phím 2">Lấy t</button></label>
+              <input id="f_t_crit" type="number" step="0.1" placeholder="VD: 4.2">
+            </div>
+            <div class="fld">
+              <label for="f_t_imp"><span class="dot-lbl"><i class="ldot" style="background:#dc2626"></i>Chạm / Min TTC (s)</span> <button type="button" class="mini-btn" data-cap-t="t_impact_or_min_ttc" title="Phím 3">Lấy t</button></label>
+              <input id="f_t_imp" type="number" step="0.1" placeholder="VD: 5.2">
+            </div>
+            <div class="fld">
+              <label for="f_t_res"><span class="dot-lbl"><i class="ldot" style="background:#0f766e"></i>Hết nguy cơ (s)</span> <button type="button" class="mini-btn" data-cap-t="t_resolved" title="Phím O hoặc 4">Lấy t</button></label>
+              <input id="f_t_res" type="number" step="0.1" placeholder="VD: 6.5">
+            </div>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">2. Biểu hiện nguy cơ sớm (Chọn nhiều)</span>
+            <span class="pill sm num" id="preCount">0 đã chọn</span>
+          </div>
+          <input id="preSearch" class="pre-search" type="search" placeholder="Lọc nhanh biểu hiện nguy cơ..." autocomplete="off">
+          <div class="chips-grouped" id="preChips"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">3. Mức độ &amp; Bộ ba ROAD-R</span>
+          </div>
+          <div class="fld">
+            <label for="f_sev">Mức độ nguy cơ</label>
+            <select id="f_sev"></select>
+          </div>
+          <div class="row2">
+            <div class="fld">
+              <label for="f_agent">Tác nhân (Agent)</label>
+              <input id="f_agent" placeholder="VD: xe máy, người đi bộ">
+            </div>
+            <div class="fld">
+              <label for="f_action">Hành vi (Action)</label>
+              <input id="f_action" placeholder="VD: rẽ trái cắt mặt">
+            </div>
+          </div>
+          <div class="fld">
+            <label for="f_loc">Vị trí (Location)</label>
+            <select id="f_loc"></select>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">4. Cách xử lý mẫu (Thuần vật lý) &amp; Ghi chú</span>
+          </div>
+          <div class="fld">
+            <label for="f_hand">Hành động xử lý mong muốn</label>
+            <select id="f_hand"></select>
+          </div>
+          <div class="row2">
+            <div class="fld">
+              <label for="f_bt"><span class="dot-lbl"><i class="ldot" style="background:#7c3aed"></i>Phanh trước mốc (s)</span> <button type="button" class="mini-btn" id="btnCapBrake" title="Phím B">Lấy t</button></label>
+              <input id="f_bt" type="number" step="0.1" placeholder="VD: 4.0">
+            </div>
+            <div class="fld">
+              <label for="f_dec">Giảm tốc mục tiêu (m/s²)</label>
+              <input id="f_dec" type="number" step="0.5" placeholder="VD: 3.5 hoặc 7.5">
+            </div>
+          </div>
+          <div class="fld">
+            <label for="f_lat">Dịch làn mục tiêu (+ phải / - trái, m)</label>
+            <input id="f_lat" type="number" step="0.2" placeholder="0 = giữ làn">
+          </div>
+          <div class="fld">
+            <label for="f_reason">Lý do vật lý &amp; Mô tả chi tiết biểu hiện</label>
+            <textarea id="f_reason" rows="3" placeholder="Mô tả rõ diễn biến vật lý, biểu hiện ban đầu và lý do chọn cách xử lý..."></textarea>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">5. Vị trí xung đột (BEV + Ảnh)</span>
+            <span class="pill sm num" id="camPinReadout">Ảnh: -</span>
+          </div>
+          <div class="row2">
+            <div class="fld"><label for="f_ex">Ego X ngang (m)</label><input id="f_ex" type="number" step="0.1"></div>
+            <div class="fld"><label for="f_ez">Ego Z phía trước (m)</label><input id="f_ez" type="number" step="0.1"></div>
+            <div class="fld"><label for="f_rad">Bán kính vùng (m)</label><input id="f_rad" type="number" step="0.2" value="2.0"></div>
+            <div class="fld"><label for="f_fidx">Khung mốc</label><input id="f_fidx" type="number" step="1"></div>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">6. Tác nhân liên quan</span>
+            <button type="button" class="mini-btn" id="btnPickOnBev">Chọn trên BEV (A)</button>
+          </div>
+          <div id="actorList" class="actor-stack"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Risk Actors + Frame Objects (CVAT Objects Tab) -->
+      <div class="ipane" id="ipane-actors" role="tabpanel">
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">Tác nhân nguy cơ đã chọn</span>
+            <button type="button" class="mini-btn" id="btnPickOnBev2">Chế độ bấm BEV (A)</button>
+          </div>
+          <div id="actorListFull" class="actor-stack"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">Vật thể trong khung hiện tại</span>
+            <span class="pill sm num" id="frameActorsBadge">0</span>
+          </div>
+          <div id="actList" class="frame-actor-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Real-time Validation + Payload Preview -->
+      <div class="ipane" id="ipane-check" role="tabpanel">
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-t">Kiểm tra tính nhất quán nhãn</span>
+          </div>
+          <div id="valList" class="val-stack"></div>
+        </div>
+
+        <div class="grp">
+          <details class="json-details" open>
+            <summary class="grp-t">Xem trước dữ liệu gửi lưu (JSON)</summary>
+            <pre class="json-pre num" id="jsonPreview"></pre>
+          </details>
+        </div>
+
+        <div class="grp" id="schemaRefBox" hidden>
+          <div class="grp-h">
+            <span class="grp-t">Chuẩn tham chiếu lược đồ</span>
+            <span class="pill sm num" id="schemaVerPill">-</span>
+          </div>
+          <ul class="ref-list" id="schemaRefList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="save-bar">
+      <span id="saveMsg" class="save-msg num">Chưa chọn tập</span>
+      <div class="save-acts">
+        <button type="button" id="delBtn" class="sbtn danger" title="Xóa toàn bộ nhãn của tập này" disabled>Xóa</button>
+        <button type="button" id="saveBtn" class="sbtn ok" title="Lưu nhãn lên máy chủ (S hoặc Ctrl+S)" disabled>Lưu nhãn (S)</button>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<div class="backdrop" id="drawerBackdrop" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./static/annotate.js"></script>
+<script src="./static/nav.js"></script>
+</body>
+</html>

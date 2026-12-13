@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./static/theme.js"></script>
+<link rel="stylesheet" href="./static/theme.css?v=3">
+<title>VDriSafe · Dữ liệu</title>
+<link rel="icon" href="./static/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./static/page.css">
+</head>
+<body>
+<main>
+  <h1>Dữ liệu và đường ống</h1>
+  <p class="lead">Từ cảnh mô phỏng đến phản ứng của xe. Mọi con số dưới đây đọc trực tiếp từ máy chủ lúc mở trang, không gõ tay.</p>
+  <h2>Các bước</h2>
+  <div class="stages" id="stages"></div>
+  <h2>Tập dữ liệu theo tập chia và kết cục</h2>
+  <div class="tbl-wrap"><table id="splitTbl"><thead><tr><th>Tập</th><th>Tổng</th><th>Va chạm</th><th>Suýt va chạm</th><th>An toàn</th><th>Video thật</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted" id="splitNote"></p>
+  <h2>Bản đồ và loại vật</h2>
+  <div class="grid" id="facets"></div>
+</main>
+<script type="module">
+const j = (u) => fetch(u).then((r) => r.json());
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const [h, ov, eps] = await Promise.all([j('/api/v1/health'), j('/api/v1/overview'), j('/api/v1/episodes?limit=5000')]);
+const items = eps.items || [];
+const by = (f) => items.reduce((m, e) => { const k = f(e); m[k] = (m[k] || 0) + 1; return m; }, {});
+const sim = items.filter((e) => e.kind === 'sim'), real = items.filter((e) => e.kind === 'real');
+const maps = Object.keys(by((e) => e.kind === 'sim' ? e.map : '')).filter(Boolean);
+const frames = sim.reduce((a, e) => a + (e.n_frames || 0), 0);
+const cam = items.filter((e) => e.has_camera).length;
+const S = [
+  ['Cảnh 3D và giao thông', 'Bản đồ dựng bằng Blender, chạy trong Unity với xe ego, xe khác, người đi bộ, thời tiết và ánh sáng thay đổi.', `${maps.length} bản đồ mô phỏng`],
+  ['Cảm biến', 'LiDAR đặt trên xe ego và camera trước. Mô hình chỉ thấy vật mà LiDAR chạm tới.', h.lidar ? `LiDAR ${h.lidar.beams} tia, ${h.lidar.hz} Hz, tầm ${h.lidar.range_m} m` : ''],
+  ['Tập dữ liệu', 'Mỗi tình huống là một hồ sơ gồm các khung, vật thể, tư thế xe và nhãn kết cục. Chia train, val, test, test bản đồ lạ không trùng tình huống.', `${sim.length} tình huống, ${frames} khung`],
+  ['Dự đoán', 'Mô hình học từ quá khứ để đoán đường đi và điểm xung đột. Mô hình chính, phụ và dự phòng theo bộ dữ liệu đang mở.', `${h.models ? h.models.chinh + ' + ' + h.models.phu + ', dự phòng ' + h.models.du_phong : ''}`],
+  ['Phản ứng vật lý', 'Quyết định phanh hoặc đánh lái được mô phỏng thuận bằng vật lý xe (lốp, phanh, ABS) rồi mới hiển thị.', h.models ? 'lớp ' + h.models.phan_ung : ''],
+  ['Video dashcam thật', 'Kênh riêng, chỉ để thử: dựng lại 3D từ video, không dùng để huấn luyện.', `${real.length} video thật, ${cam} tình huống có camera`],
+];
+document.getElementById('stages').innerHTML = S.map(([t, d, n]) => `<div class="stage"><h3>${esc(t)}</h3><p>${esc(d)}</p>${n ? `<span class="n">${esc(n)}</span>` : ''}</div>`).join('');
+const order = ['train', 'val', 'test', 'test_unseen_map', 'real'];
+const names = eps.split_vi ? Object.fromEntries(Object.entries(eps.split_vi).map(([k, v]) => [k, v.split(':')[0]])) : {};
+const rows = order.concat(Object.keys(by((e) => e.split)).filter((k) => !order.includes(k)));
+const cnt = (sp, c) => items.filter((e) => e.split === sp && (c === 'all' || e.category === c)).length;
+document.querySelector('#splitTbl tbody').innerHTML = rows.filter((sp) => cnt(sp, 'all')).map((sp) => `<tr><td>${esc(names[sp] || sp)} <span class="muted">(${esc(sp)})</span></td><td>${cnt(sp, 'all')}</td><td>${cnt(sp, 'collision')}</td><td>${cnt(sp, 'near_miss')}</td><td>${cnt(sp, 'safe')}</td><td>${cnt(sp, 'real_unlabelled')}</td></tr>`).join('');
+document.getElementById('splitNote').textContent = `Nguồn dữ liệu: ${ov.models_label || h.source}. Tổng ${items.length} hồ sơ.`;
+const card = (t, m) => `<div class="card"><h3>${esc(t)}</h3><p>${Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}</p></div>`;
+const tally = (list, f) => list.reduce((m, e) => { f(e).forEach((k) => { m[k] = (m[k] || 0) + 1; }); return m; }, {});
+document.getElementById('facets').innerHTML = card('Bản đồ (mô phỏng)', tally(sim, (e) => [e.map_vi || e.map])) + card('Phương tiện chính', tally(items, (e) => e.vehicles || []));
+</script>
+<script src="./static/nav.js"></script>
+</body>
+</html>

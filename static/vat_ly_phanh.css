@@ -1,0 +1,578 @@
+/*
+ * vat_ly_phanh.css — Minimalist braking physics panel ("Vật lý phanh") for the main replay page.
+ * Uses shared theme.css light/dark tokens. No gradients, no emoji.
+ */
+
+:root,
+:root[data-theme="light"] {
+  --vlp-speed-stroke: var(--accent, #1f5fbf);
+  --vlp-speed-fill: rgba(31, 95, 191, 0.10);
+  --vlp-decel-stroke: #b45309;
+  --vlp-decel-fill: rgba(180, 83, 9, 0.12);
+  --vlp-grip-stroke: var(--muted, #5a636e);
+  --vlp-pedal-stroke: var(--bad, #c62828);
+  --vlp-pedal-fill: rgba(198, 40, 40, 0.14);
+  --vlp-brain-stroke: var(--ok, #216e26);
+  --vlp-ev-abs: #b45309;
+  --vlp-ev-lock: var(--bad, #c62828);
+  --vlp-ev-esc: var(--accent, #1f5fbf);
+  --vlp-ev-collision: var(--bad, #c62828);
+  --vlp-cursor: var(--text, #1d2228);
+}
+
+:root[data-theme="dark"] {
+  --vlp-speed-stroke: var(--accent-text, #60a5fa);
+  --vlp-speed-fill: rgba(96, 165, 250, 0.14);
+  --vlp-decel-stroke: var(--warn, #f59e0b);
+  --vlp-decel-fill: rgba(245, 158, 11, 0.16);
+  --vlp-grip-stroke: var(--muted, #8b9bb0);
+  --vlp-pedal-stroke: var(--bad, #ef4444);
+  --vlp-pedal-fill: rgba(239, 68, 68, 0.18);
+  --vlp-brain-stroke: var(--ok, #22c55e);
+  --vlp-ev-abs: var(--warn, #f59e0b);
+  --vlp-ev-lock: var(--bad, #ef4444);
+  --vlp-ev-esc: var(--accent-text, #60a5fa);
+  --vlp-ev-collision: var(--bad, #ef4444);
+  --vlp-cursor: var(--text, #e6edf3);
+}
+
+/* Footer host wrapper */
+.vlp-footer-wrap {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  margin-top: 10px;
+  scroll-margin-top: 56px;
+}
+
+.vlp-footer-wrap[hidden],
+.vlp-host[hidden] {
+  display: none;
+}
+
+.vlp-host {
+  min-width: 0;
+}
+
+/* Panel shell */
+.vlp-root {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+}
+
+.vlp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft, var(--line));
+}
+
+.vlp-head-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.vlp-spec {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Column grid (1 column in single view, 2 columns in pair view) */
+.vlp-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.vlp-cols.is-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vlp-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vlp-cols.is-pair .vlp-col {
+  background: var(--panel2);
+  border: 1px solid var(--line-soft, var(--line));
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.vlp-col-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.vlp-col-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vlp-col-spec {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.vlp-empty {
+  margin: 0;
+  padding: 16px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  background: var(--canvas-bg);
+  border: 1px solid var(--line-soft, var(--line));
+  border-radius: 6px;
+}
+
+/* Stacked SVG charts */
+.vlp-stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.vlp-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.vlp-plot-bg {
+  fill: var(--canvas-bg);
+}
+
+.vlp-plot-border {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.vlp-grid-line {
+  stroke: var(--canvas-grid);
+  stroke-width: 1;
+}
+
+.vlp-grid-mid {
+  stroke-dasharray: 3 3;
+}
+
+.vlp-tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.vlp-axis-label {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vlp-sub-title {
+  fill: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.vlp-grip-label {
+  fill: var(--vlp-grip-stroke);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vlp-speed-area {
+  fill: var(--vlp-speed-fill);
+}
+
+.vlp-speed-line {
+  fill: none;
+  stroke: var(--vlp-speed-stroke);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.vlp-speed-dot {
+  fill: var(--vlp-speed-stroke);
+  stroke: var(--canvas-bg);
+  stroke-width: 1.2;
+}
+
+.vlp-decel-area {
+  fill: var(--vlp-decel-fill);
+}
+
+.vlp-decel-line {
+  fill: none;
+  stroke: var(--vlp-decel-stroke);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.vlp-decel-dot {
+  fill: var(--vlp-decel-stroke);
+  stroke: var(--canvas-bg);
+  stroke-width: 1.2;
+}
+
+.vlp-grip-line {
+  fill: none;
+  stroke: var(--vlp-grip-stroke);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.vlp-pedal-area {
+  fill: var(--vlp-pedal-fill);
+}
+
+.vlp-pedal-line {
+  fill: none;
+  stroke: var(--vlp-pedal-stroke);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.vlp-pedal-dot {
+  fill: var(--vlp-pedal-stroke);
+  stroke: var(--canvas-bg);
+  stroke-width: 1.2;
+}
+
+.vlp-brain-line {
+  fill: none;
+  stroke: var(--vlp-brain-stroke);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.vlp-brain-dot {
+  fill: var(--vlp-brain-stroke);
+  stroke: var(--canvas-bg);
+  stroke-width: 1.2;
+}
+
+/* Event track and markers */
+.vlp-ev-bg {
+  fill: var(--canvas-bg);
+}
+
+.vlp-ev-border {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.vlp-ev-abs {
+  fill: var(--vlp-ev-abs);
+}
+
+.vlp-ev-lock {
+  fill: var(--vlp-ev-lock);
+}
+
+.vlp-ev-esc {
+  fill: var(--vlp-ev-esc);
+}
+
+.vlp-col-line {
+  stroke: var(--vlp-ev-collision);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2;
+}
+
+.vlp-col-mark {
+  fill: var(--vlp-ev-collision);
+}
+
+.vlp-col-label {
+  fill: var(--vlp-ev-collision);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+/* Hover and synced cursor */
+.vlp-hover-line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.vlp-cursor-line {
+  stroke: var(--vlp-cursor);
+  stroke-width: 1.4;
+}
+
+.vlp-cursor-head {
+  fill: var(--vlp-cursor);
+}
+
+.vlp-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* Compact legend */
+.vlp-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.vlp-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.vlp-sw {
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.vlp-sw-line {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid currentColor;
+}
+
+.vlp-sw-dash {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed currentColor;
+}
+
+.vlp-sw-tick {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.vlp-sw-speed { color: var(--vlp-speed-stroke); }
+.vlp-sw-decel { color: var(--vlp-decel-stroke); }
+.vlp-sw-grip { color: var(--vlp-grip-stroke); }
+.vlp-sw-pedal { color: var(--vlp-pedal-stroke); }
+.vlp-sw-brain { color: var(--vlp-brain-stroke); }
+.vlp-sw-abs { color: var(--vlp-ev-abs); }
+.vlp-sw-lock { color: var(--vlp-ev-lock); }
+.vlp-sw-esc { color: var(--vlp-ev-esc); }
+.vlp-sw-col { color: var(--vlp-ev-collision); }
+
+/* Readout box at the cursor */
+.vlp-readout {
+  background: var(--chip-bg, var(--panel2));
+  border: 1px solid var(--chip-border, var(--line));
+  border-radius: 6px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vlp-cols.is-pair .vlp-readout {
+  background: var(--panel);
+}
+
+.vlp-ro-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-soft, var(--line));
+}
+
+.vlp-ro-time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vlp-ro-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.vlp-flag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--muted);
+}
+
+.vlp-flag.is-abs {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+
+.vlp-flag.is-lock {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad-text);
+}
+
+.vlp-flag.is-esc {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+.vlp-ro-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 10px;
+}
+
+.vlp-ro-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.vlp-ro-item.is-wide {
+  grid-column: 1 / -1;
+}
+
+.vlp-ro-item dt {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.vlp-ro-item dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.vlp-ro-sub {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Conflict distance & verdict banner inside readout */
+.vlp-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line-soft, var(--line));
+  font-size: 11.5px;
+}
+
+.vlp-conflict[hidden] {
+  display: none;
+}
+
+.vlp-conflict-dist {
+  color: var(--muted);
+}
+
+.vlp-conflict-dist b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.vlp-verdict {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.vlp-verdict.is-ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-text);
+}
+
+.vlp-verdict.is-bad {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad-text);
+}
+
+@media (max-width: 1180px) {
+  .vlp-cols.is-pair .vlp-ro-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .vlp-cols.is-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .vlp-root {
+    padding: 8px 10px;
+  }
+
+  .vlp-ro-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 8px;
+  }
+}
+
+/* T-169: Page uses normal document scroll (style.css), so #vatLyPhanhWrap flows at natural height inside .bb without a 46vh cap or inner scroll trap. */
