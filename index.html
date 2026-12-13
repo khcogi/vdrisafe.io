@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<script src="/vdrisafe.io/config.js?v=1797159861"></script>
+<script src="/vdrisafe.io/config.js?v=1797166803"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/vdrisafe.io/static/theme.js"></script>
@@ -43,8 +43,9 @@
         <button type="button" data-vm="dashcam3d" aria-pressed="true">Dashcam</button>
         <button type="button" data-vm="orbit360" aria-pressed="false">360°</button>
         <button type="button" data-vm="lidar" aria-pressed="false">LiDAR 3D</button>
-        <button type="button" data-vm="4d" aria-pressed="false" title="Hộp 3D theo thời gian">3D + t</button>
+        <button type="button" data-vm="4d" aria-pressed="false" title="4D: vật thể trong không gian 3D và quỹ đạo dự đoán theo thời gian">4D</button>
       </div>
+      <button type="button" id="vrToggle" aria-pressed="false" hidden title="Tô màu điểm LiDAR trên xe/người theo vận tốc hướng tâm (FMCW mô phỏng)">+ Vận tốc hướng tâm</button>
       <div id="angSw" class="ang" role="group" aria-label="Góc 360°" hidden>
         <button type="button" data-ang="view_orbit" aria-pressed="true">Quanh xe</button>
         <button type="button" data-ang="view_chase" aria-pressed="false">Sau xe</button>
@@ -209,7 +210,7 @@
         <div id="eBody"></div>
       </section>
       <section id="secV" class="sec" hidden>
-        <header><h2>Dashcam → 3D + t trực tiếp</h2><button type="button" class="x" data-close="V" aria-label="Đóng chế độ trực tiếp">✕</button></header>
+        <header><h2>Dashcam → 3D/4D trực tiếp</h2><button type="button" class="x" data-close="V" aria-label="Đóng chế độ trực tiếp">✕</button></header>
         <div>
           <p class="small muted">Ngăn nhỏ này phát lại hồ sơ đang mở theo luồng trực tiếp. Để chạy video dashcam thật (YOLO + 3D + dự đoán), mở <a href="/vdrisafe.io/truc-tiep/">Video thật → 3D trực tiếp</a>.</p>
           <form id="liveForm" class="live-form">
@@ -353,7 +354,7 @@
       <tr><td><kbd>C</kbd></td><td>so sánh trước / sau: sơ đồ nhìn từ trên cùng vận tốc, quãng đường, khoảng cách nhỏ nhất, va chạm và tốc độ va chạm</td></tr>
       <tr><td><kbd>P</kbd></td><td>phương án xử lý chi tiết: lựa chọn theo thời gian, lý do giữ phanh, mức can thiệp, gia tốc yêu cầu (a_req), khoảng cách xung đột và lệnh phanh/ga/lái</td></tr>
       <tr><td><kbd>Q</kbd></td><td>chế độ người xem đoán trước; <kbd>Enter</kbd> = bấm Nguy hiểm để so với thời điểm hệ thống cảnh báo / can thiệp</td></tr>
-      <tr><td><kbd>H</kbd></td><td>hiện vật bị che khuất khỏi tia LiDAR (hộp nét đứt ở chế độ 3D + t / LiDAR 3D; không đưa vào mô hình)</td></tr>
+      <tr><td><kbd>H</kbd></td><td>hiện vật bị che khuất khỏi tia LiDAR (hộp nét đứt ở chế độ 4D / LiDAR 3D; không đưa vào mô hình)</td></tr>
       <tr><td><kbd>E</kbd></td><td>sai số đo LiDAR trên nhãn thật (hoặc thống kê cảm biến LiDAR nếu bản ghi vòng kín không có bảng nhãn GT)</td></tr>
       <tr><td><kbd>i</kbd></td><td>tổng quan hệ thống và bảng chỉ số đánh giá</td></tr>
       <tr><td><kbd>F</kbd></td><td>trình chiếu toàn màn hình; khi đang toàn màn hình, <kbd>1</kbd>–<kbd>9</kbd> chọn nhanh tình huống</td></tr>
@@ -361,7 +362,7 @@
       <tr><td><kbd>Esc</kbd></td><td>đóng bảng hướng dẫn, menu hoặc ngăn chi tiết đang mở</td></tr>
     </table>
     <table class="keys">
-      <tr><th colspan="2">Điều khiển góc nhìn 3D (chế độ 3D + t / LiDAR 3D / 360°)</th></tr>
+      <tr><th colspan="2">Điều khiển góc nhìn 3D (chế độ 4D / LiDAR 3D / 360°)</th></tr>
       <tr><td>chuột</td><td>kéo trái: xoay · kéo phải / Shift+kéo: dời · lăn: thu phóng · nhấp đúp vật: bám theo</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>góc đặt sẵn: Trên, Sau, Trái, Phải, Chéo 45°, Góc lái (ở ảnh 360° Unity: <kbd>1</kbd> Từ trên, <kbd>2</kbd> Sau xe, <kbd>O</kbd> Quanh xe)</td></tr>
       <tr><td><kbd>R</kbd> / <kbd>O</kbd> / <kbd>T</kbd></td><td>đặt lại góc / tự xoay 360° / đổi tâm xe ego ↔ vật nguy hiểm</td></tr>
@@ -407,7 +408,7 @@
 <!-- // T-164: Vat ly phanh panel renderer -->
 <script src="/vdrisafe.io/static/vat_ly_phanh.js?v=2"></script>
 <!-- // T-177 -->
-<script type="module" src="/vdrisafe.io/static/app.js?v=13"></script>
+<script type="module" src="/vdrisafe.io/static/app.js?v=14"></script>
 <script src="/vdrisafe.io/static/nav.js"></script>
 </body>
 </html>

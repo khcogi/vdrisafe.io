@@ -310,6 +310,8 @@ function setVM(m, { skipRender = false } = {}) {
     if (st) st.textContent = on ? 'bật' : 'tắt';
   });
   $('#camctl').hidden = m === 'dashcam3d';
+  $('#vrToggle').hidden = m !== 'lidar';
+  if (m !== 'lidar') $('#vrLegend').hidden = true;
   syncUnity();
   syncLayerButtons();
   resizeViews();
@@ -1283,21 +1285,41 @@ async function getPoints(i) {
   if (S.id === 'unity') return null;
   if (S.viewMode !== 'lidar') return null;
   if (S.scene.sensor?.type !== 'lidar') return null;
-  if (S.pts.has(i)) return S.pts.get(i);
-  const p = api.points(S.id, i).then((pc) => {
-    if (pc) pc.egoSpeed = S.scene.frames[i]?.ego?.speed ?? 0;
-    const lg = $('#vrLegend'); if (lg) lg.hidden = !pc?.vr;
-    return pc;
-  }).catch(() => null);
-  S.pts.set(i, p);
-  if (S.pts.size > 48) S.pts.delete(S.pts.keys().next().value);
-  return p;
+  return pointsFor(S.id, i, S.scene.frames[i]?.ego?.speed ?? 0);
 }
+// Point clouds by `${episode}:${frame}`, shared by the single and paired views. Over a slow link a frame takes longer
+// than one playback step, so a few frames ahead are fetched too and the last cloud stays on screen until the next lands.
+const PTS = new Map();
+function pointsFor(id, i, egoSpeed) {
+  const k = `${id}:${i}`;
+  if (!PTS.has(k)) {
+    PTS.set(k, api.points(id, i).then((pc) => { if (pc) pc.egoSpeed = egoSpeed; return pc; }).catch(() => { PTS.delete(k); return null; }));
+    if (PTS.size > 200) PTS.delete(PTS.keys().next().value);
+  }
+  return PTS.get(k);
+}
+function prefetchPoints(scene, i) {
+  for (let k = i + 1; k < Math.min(scene.frames.length, i + 6); k++) pointsFor(scene.id, k, scene.frames[k]?.ego?.speed ?? 0);
+}
+S.vr = localStorage.getItem('vdrisafe-vr') === '1';
+function showPoints(v, pc) {
+  v._rawPts = pc;
+  v.setPoints(pc && !S.vr ? { ...pc, vr: null } : pc);
+  $('#vrLegend').hidden = !(S.vr && pc?.vr && S.viewMode === 'lidar');
+}
+$('#vrToggle').setAttribute('aria-pressed', String(S.vr));
+$('#vrToggle').addEventListener('click', () => {
+  S.vr = !S.vr;
+  localStorage.setItem('vdrisafe-vr', S.vr ? '1' : '0');
+  $('#vrToggle').setAttribute('aria-pressed', String(S.vr));
+  for (const v of [view, viewB]) if (v._rawPts !== undefined) showPoints(v, v._rawPts);
+});
 async function requestPoints(i) {
   if (S.pair || S.viewMode !== 'lidar') return;
   const id = S.id;
+  if (S.scene) prefetchPoints(S.scene, i);
   const pc = await getPoints(i);
-  if (S.id === id && S.idx === i && S.viewMode === 'lidar') { view.setPoints(pc); viewB.setPoints(pc); }
+  if (S.id === id && S.idx === i && S.viewMode === 'lidar') { showPoints(view, pc); showPoints(viewB, pc); }
   if (S.playing) {
     const ahead = S.speed > 1 ? 8 : 4;
     for (let k = 1; k <= ahead; k++) if (i + k < S.scene.frames.length) getPoints(i + k);
@@ -1871,10 +1893,16 @@ function renderPair() {
     badge.textContent = score?.has_collision === true ? `VA CHẠM · t=${score.collision_t ?? '—'} s`
       : score?.has_collision === false ? `KHÔNG VA CHẠM · ${score.end_reason || '—'}` : 'Chưa có kết quả Unity';
     if (S.viewMode === 'lidar') {
-      const key = `${p.scene.id}:${j}`;
-      if (p.pointKey !== key) {
-        p.pointKey = key; v.setPoints(null);
-        api.points(p.scene.id, j).then(points => { if (points) points.egoSpeed = p.scene.frames[j]?.ego?.speed ?? 0; const lg = $('#vrLegend'); if (lg) lg.hidden = !points?.vr; if (S.pair && p.pointKey === key && S.viewMode === 'lidar') v.setPoints(points); }).catch(() => {});
+      const id = p.scene.id;
+      if (p.ptsId !== id) { p.ptsId = id; p.ptsShown = -1; showPoints(v, null); }   // new episode: old cloud would be wrong
+      if (p.ptsWant !== j) {
+        p.ptsWant = j;
+        prefetchPoints(p.scene, j);
+        pointsFor(id, j, p.scene.frames[j]?.ego?.speed ?? 0).then((points) => {
+          // newest frame that is not ahead of the playhead wins; a late older frame never replaces a newer one
+          if (!S.pair || S.viewMode !== 'lidar' || p.ptsId !== id || !points) return;
+          if (j === p.ptsWant || (j < p.ptsWant && j > p.ptsShown)) { p.ptsShown = j; showPoints(v, points); }
+        });
       }
     }
   }
@@ -1896,7 +1924,7 @@ function renderPair() {
   const hidN = liveHiddenN ?? seenBaseFr?.hidden?.length ?? 0;
   let seenTxt = `LiDAR thấy ${seenN}, bị che ${hidN}`;
   if (S.layers.H) {
-    if (document.body.classList.contains('unity-on')) seenTxt += ' · chuyển sang 3D + t / LiDAR 3D để xem hộp bị che';
+    if (document.body.classList.contains('unity-on')) seenTxt += ' · chuyển sang 4D / LiDAR 3D để xem hộp bị che';
     else if (hidN === 0) seenTxt += ' · khung này không có vật bị che';
   }
   $('#seenLine').textContent = seenTxt;
@@ -2499,7 +2527,7 @@ function camKey(e, in3d) {
     }
   }
   const warn3d = () => {
-    if (unityPhoto) flashHint('Góc nhìn 3D hoạt động ở chế độ 3D + t hoặc LiDAR 3D (đang xem ảnh Unity).');
+    if (unityPhoto) flashHint('Góc nhìn 3D hoạt động ở chế độ 4D hoặc LiDAR 3D (đang xem ảnh Unity).');
   };
   if (up === 'R') { camCmd('reset'); warn3d(); return true; }
   if (k === '+' || k === '=') { camCmd('zoomI'); warn3d(); return true; }
