@@ -36,6 +36,21 @@ function qs(params) {
   return p.length ? '?' + p.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&') : '';
 }
 
+// Point-cloud level of detail follows the measured link: a remote viewer (GitHub Pages / tunnel) starts with the
+// light 'phone' sweep (~55 KB) and moves up to 'desktop' (~450 KB) only when frames arrive fast enough.
+const LOD = {
+  cur: globalThis.VN_API_ORIGIN ? 'phone' : 'desktop', fast: 0, slow: 0,
+  note(lod, bytes, ms) {
+    if (lod === 'phone') {
+      this.fast = bytes / Math.max(ms, 1) > 3000 && ms < 120 ? this.fast + 1 : 0;   // > 3 MB/s and low latency
+      if (this.fast >= 8) { this.cur = 'desktop'; this.fast = 0; }
+    } else {
+      this.slow = ms > 250 ? this.slow + 1 : 0;
+      if (this.slow >= 3) { this.cur = 'phone'; this.slow = 0; }
+    }
+  },
+};
+
 export const api = {
   health: () => getJSON('/health'),
   overview: () => getJSON('/overview'),
@@ -78,10 +93,13 @@ export const api = {
   // LiDAR sweep: 'VNL1' | uint32 N | float32 scale | int16[N*3] xyz | uint8[N] intensity  (ego frame, x right, y up, z forward)
   // 'VNL2' = VNL1 + int16[N] radial velocity cm/s (FMCW-style, simulated; negative = closing). Server sends VNL1 when absent.
   pointsURL: (id, idx, lod = 'desktop') => `${BASE}/episodes/${encodeURIComponent(id)}/frames/${idx}/points` + qs({ lod, vr: 1 }),
-  async points(id, idx, lod = 'desktop') {
-    const r = await req(`${BASE}/episodes/${encodeURIComponent(id)}/frames/${idx}/points` + qs({ lod, vr: 1 }));
+  async points(id, idx, lod = null) {
+    const t0 = performance.now();
+    const use = lod || LOD.cur;
+    const r = await req(`${BASE}/episodes/${encodeURIComponent(id)}/frames/${idx}/points` + qs({ lod: use, vr: 1 }));
     if (!r.ok) throw new Error(`Lỗi ${r.status}`);
     const buf = await r.arrayBuffer();
+    if (!lod) LOD.note(use, buf.byteLength, performance.now() - t0);
     const dv = new DataView(buf);
     const n = dv.getUint32(4, true);
     const scale = dv.getFloat32(8, true);
