@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script src="/vdrisafe.io/config.js?v=1797233677"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/vdrisafe.io/static/theme.js"></script>
+  <link rel="stylesheet" href="/vdrisafe.io/static/theme.css?v=3">
+  <title>VDriSafe · Thử trên LiDAR thật</title>
+  <link rel="icon" href="/vdrisafe.io/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vdrisafe.io/static/thuc_te.css?v=2">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vdrisafe.io/vendor/three/three.module.js",
+      "three/addons/": "/vdrisafe.io/vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body data-page="thuc-te">
+  <header>
+    <div class="brand">
+      <span>VDriSafe</span>
+      <span class="pill live" id="page-pill">Thử trên LiDAR thật</span>
+      <span class="pill" id="scope-pill">Chỉ dự đoán</span>
+      <span class="pill info" id="status-pill" hidden>Đang tải…</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1>Thử trên LiDAR thật</h1>
+      <p class="lead">So sánh LiDAR đường thật (KITTI, nuScenes) với LiDAR mô phỏng, và quan sát đầu ra dự đoán quỹ đạo, rủi ro P, điểm xung đột của bộ dự đoán v74e huấn luyện trên mô phỏng. Trang chỉ hiển thị dự đoán, không chạy tầng xử lý, phanh hay đánh lái.</p>
+    </div>
+
+    <p id="page-error" class="card status-error" role="alert" hidden></p>
+
+    <!-- Section 1: Episode selector (4 real drives with dataset & country) -->
+    <section id="sec-episodes" aria-labelledby="h-episodes">
+      <div class="sec-head">
+        <h2 id="h-episodes">Chọn đoạn lái thật</h2>
+        <span id="episode-meta" class="mono muted small"></span>
+      </div>
+      <div id="episode-grid" class="episode-grid" role="radiogroup" aria-label="Danh sách 4 đoạn lái LiDAR thật"></div>
+    </section>
+
+    <!-- Section 2 & 3: 3D LiDAR / trajectory viewport + per-frame prediction panel -->
+    <section id="sec-workspace" aria-labelledby="h-workspace">
+      <div class="sec-head">
+        <h2 id="h-workspace">Khung 3D và dự đoán từng khung</h2>
+        <span id="workspace-hint" class="muted small">Chỉ hiển thị dự đoán (không can thiệp điều khiển)</span>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left column: 3D viewport + LiDAR variant toggle + timeline playback -->
+        <div class="card viewport-card">
+          <div class="viewport-bar">
+            <div class="seg-group" role="group" aria-label="Biến thể điểm LiDAR và dự đoán">
+              <button type="button" id="btn-lidar-raw" class="seg-btn" data-variant="raw" aria-pressed="true">LiDAR thật</button>
+              <button type="button" id="btn-lidar-resampled" class="seg-btn" data-variant="resampled" aria-pressed="false">Quy đổi kiểu mô phỏng</button>
+            </div>
+
+            <div class="view-tools">
+              <div class="seg-group" role="group" aria-label="Góc nhìn 3D">
+                <button type="button" id="btn-cam-3d" class="seg-btn" data-cam="perspective" aria-pressed="true">3D nghiêng</button>
+                <button type="button" id="btn-cam-top" class="seg-btn" data-cam="topdown" aria-pressed="false">Từ trên xuống</button>
+              </div>
+              <button type="button" id="btn-cam-reset" class="tbtn" title="Đặt lại góc quan sát">Đặt lại</button>
+            </div>
+          </div>
+
+          <div class="viewport-meta-strip">
+            <span id="lidar-variant-readout" class="mono small"></span>
+            <span id="renderer-badge" class="mono muted small">view3d.js · WebGL</span>
+          </div>
+
+          <div id="viewport-3d" class="viewport-stage" tabindex="0" role="region" aria-label="Khung 3D điểm LiDAR, hộp vật thể, quỹ đạo dự đoán, quỹ đạo thật tương lai và điểm xung đột">
+            <div id="viewport-host" class="viewport-host">
+              <div id="viewport-labels" class="view-labels" aria-hidden="true"></div>
+            </div>
+            <div class="viewport-hud" aria-hidden="true">
+              <span id="hud-drive" class="hud-chip"></span>
+              <span id="hud-speed" class="hud-chip"></span>
+              <span id="hud-points" class="hud-chip"></span>
+            </div>
+            <div class="viewport-zoom" aria-label="Thu phóng khung 3D">
+              <button type="button" id="btn-zoom-in" class="zoom-btn" aria-label="Phóng to">+</button>
+              <button type="button" id="btn-zoom-out" class="zoom-btn" aria-label="Thu nhỏ">−</button>
+            </div>
+          </div>
+
+          <ul class="scene-legend" aria-label="Chú giải khung 3D">
+            <li><span class="leg-dot is-lidar"></span>Điểm LiDAR</li>
+            <li><span class="leg-box is-ego"></span>Xe tự lái</li>
+            <li><span class="leg-box is-actor"></span>Hộp xe / người (nhãn)</li>
+            <li><span class="leg-box is-flagged"></span>Vật được đánh dấu</li>
+            <li><span class="leg-line is-pred"></span>Quỹ đạo dự đoán (1–3 s)</li>
+            <li><span class="leg-line is-gt"></span>Quỹ đạo thật tương lai</li>
+            <li><span class="leg-line is-err"></span>Độ lệch dự đoán – thật</li>
+            <li><span class="leg-dot is-conflict"></span>Điểm xung đột dự đoán</li>
+          </ul>
+
+          <!-- Timeline sparkline & playback controls -->
+          <div class="timeline-box">
+            <div class="sparkline-wrap">
+              <div class="sparkline-head">
+                <span class="small muted">Diễn biến rủi ro P theo thời gian (ngưỡng M2: 0,936)</span>
+                <span id="frame-readout" class="mono small" aria-live="polite"></span>
+              </div>
+              <svg id="risk-sparkline" class="risk-sparkline" viewBox="0 0 600 68" role="img" aria-label="Biểu đồ rủi ro P theo khung hình, bấm để tua"></svg>
+            </div>
+
+            <div class="timeline-controls">
+              <div class="ctrl-group">
+                <button type="button" id="btn-play" class="tbtn tbtn-primary" aria-pressed="false" aria-label="Phát hoặc tạm dừng">Phát</button>
+                <button type="button" id="btn-prev" class="tbtn" aria-label="Khung trước">Trước</button>
+                <button type="button" id="btn-next" class="tbtn" aria-label="Khung sau">Sau</button>
+              </div>
+
+              <div class="ctrl-group ctrl-scrubber">
+                <label for="frame-slider" class="sr-only">Thanh thời gian khung hình</label>
+                <input id="frame-slider" type="range" min="0" max="0" step="1" value="0">
+              </div>
+
+              <div class="ctrl-group ctrl-speed">
+                <label for="speed-select">Tốc độ</label>
+                <select id="speed-select" aria-label="Tốc độ phát">
+                  <option value="0.5">0,5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                </select>
+              </div>
+            </div>
+            <p class="timeline-hint muted small">Phím mũi tên trái / phải để đổi khung, Space để phát hoặc tạm dừng, kéo khung 3D để xoay, cuộn chuột để thu phóng.</p>
+          </div>
+        </div>
+
+        <!-- Right column: Per-frame risk, side-by-side variant comparison & peaks -->
+        <aside class="frame-panel" aria-label="Bảng thông số dự đoán của khung hiện tại">
+          <div class="risk-kpis" role="region" aria-label="Chỉ số rủi ro khung hiện tại">
+            <div class="fig" id="kpi-p-box">
+              <span class="fl">Rủi ro xung đột P</span>
+              <span class="fv" id="kpi-p">—</span>
+              <div class="p-meter" aria-hidden="true">
+                <div class="p-meter-fill" id="kpi-p-bar"></div>
+                <div class="p-meter-thresh" id="kpi-p-thresh-mark" title="Ngưỡng cảnh báo M2: 0,936"></div>
+              </div>
+              <span class="fsub mono" id="kpi-p-status">—</span>
+            </div>
+
+            <div class="fig" id="kpi-thresh-box">
+              <span class="fl">Ngưỡng cảnh báo</span>
+              <span class="fv" id="kpi-thresh">0,936</span>
+              <span class="fsub mono" id="kpi-thresh-delta">—</span>
+            </div>
+
+            <div class="fig" id="kpi-tta-box">
+              <span class="fl">Thời gian tới xung đột</span>
+              <span class="fv" id="kpi-tta">—</span>
+              <span class="fsub" id="kpi-tta-note">—</span>
+            </div>
+
+            <div class="fig" id="kpi-actor-box">
+              <span class="fl">Vật được đánh dấu</span>
+              <span class="fv fv-s" id="kpi-actor">—</span>
+              <span class="fsub mono" id="kpi-conflict-pos">—</span>
+            </div>
+          </div>
+
+          <div class="domain-note card" id="tta-domain-note" role="note">
+            <strong class="domain-note-title">Lưu ý lệch miền:</strong>
+            <span>Thời gian tới xung đột chạm sàn 0,05 s là dấu hiệu lệch miền, không phải nguy hiểm thật.</span>
+          </div>
+
+          <!-- Side-by-side raw vs resampled prediction summary for active drive -->
+          <div class="card variant-compare-card" aria-labelledby="h-variant-cmp">
+            <div class="variant-cmp-head">
+              <h3 id="h-variant-cmp">So sánh hai biến thể LiDAR</h3>
+              <span id="variant-cmp-drive" class="mono muted small"></span>
+            </div>
+            <div class="variant-cmp-grid">
+              <div class="variant-col" id="vcmp-raw-col">
+                <div class="variant-col-head">
+                  <span class="variant-col-title">LiDAR thật (raw)</span>
+                  <span class="ep-tag is-kitti" id="vcmp-raw-badge">Đang xem</span>
+                </div>
+                <dl class="variant-kv">
+                  <div><dt>P khung này</dt><dd class="mono" id="vcmp-raw-p-cur">—</dd></div>
+                  <div><dt>TTA khung này</dt><dd class="mono" id="vcmp-raw-tta-cur">—</dd></div>
+                  <div><dt>P cực đại / TB</dt><dd class="mono" id="vcmp-raw-p-agg">—</dd></div>
+                  <div><dt>TTA trung vị</dt><dd class="mono" id="vcmp-raw-tta-med">—</dd></div>
+                  <div><dt>Điểm ≤ 60 m</dt><dd class="mono" id="vcmp-raw-pts">—</dd></div>
+                  <div><dt>ADE / FDE 1 s</dt><dd class="mono" id="vcmp-raw-1s">—</dd></div>
+                  <div><dt>ADE / FDE 3 s</dt><dd class="mono" id="vcmp-raw-3s">—</dd></div>
+                </dl>
+              </div>
+              <div class="variant-col" id="vcmp-res-col">
+                <div class="variant-col-head">
+                  <span class="variant-col-title">Quy đổi mô phỏng</span>
+                  <span class="ep-tag is-nuscenes" id="vcmp-res-badge" hidden>Đang xem</span>
+                </div>
+                <dl class="variant-kv">
+                  <div><dt>P khung này</dt><dd class="mono" id="vcmp-res-p-cur">—</dd></div>
+                  <div><dt>TTA khung này</dt><dd class="mono" id="vcmp-res-tta-cur">—</dd></div>
+                  <div><dt>P cực đại / TB</dt><dd class="mono" id="vcmp-res-p-agg">—</dd></div>
+                  <div><dt>TTA trung vị</dt><dd class="mono" id="vcmp-res-tta-med">—</dd></div>
+                  <div><dt>Điểm ≤ 60 m</dt><dd class="mono" id="vcmp-res-pts">—</dd></div>
+                  <div><dt>ADE / FDE 1 s</dt><dd class="mono" id="vcmp-res-1s">—</dd></div>
+                  <div><dt>ADE / FDE 3 s</dt><dd class="mono" id="vcmp-res-3s">—</dd></div>
+                </dl>
+              </div>
+            </div>
+            <p id="resampling-geom-note" class="variant-geom-note mono muted small"></p>
+          </div>
+
+          <div class="tbl-wrap">
+            <table id="frame-detail-table" aria-label="Chi tiết dự đoán khung hình hiện tại">
+              <thead>
+                <tr>
+                  <th scope="col">Thông số khung hình</th>
+                  <th scope="col" class="num">Giá trị</th>
+                </tr>
+              </thead>
+              <tbody id="frame-detail-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card peaks-card">
+            <div class="peaks-head">
+              <h3>Khung nổi bật của đoạn lái</h3>
+              <span id="episode-summary-line" class="mono muted small"></span>
+            </div>
+            <div class="tbl-wrap tbl-embedded">
+              <table id="peaks-table" aria-label="Các khung có rủi ro cao nhất trong đoạn lái">
+                <thead>
+                  <tr>
+                    <th scope="col">Khung</th>
+                    <th scope="col" class="num">P</th>
+                    <th scope="col" class="num">TTA</th>
+                    <th scope="col">Vật</th>
+                    <th scope="col" class="num">Xem</th>
+                  </tr>
+                </thead>
+                <tbody id="peaks-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 4: Real vs Sim 3-column comparison card + Raw vs Resampled 4-drive table -->
+    <section id="sec-compare" aria-labelledby="h-compare">
+      <div class="sec-head">
+        <h2 id="h-compare">Thật và mô phỏng</h2>
+        <span class="muted small">So sánh mật độ LiDAR (140 khung/nguồn), sai số quỹ đạo ô tô (1–3 s) và tác động khi quy đổi LiDAR sang kiểu mô phỏng</span>
+      </div>
+
+      <div class="tbl-wrap">
+        <table id="compare-table" class="compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Chỉ số đo</th>
+              <th scope="col" class="num col-kitti">KITTI (64 tia)</th>
+              <th scope="col" class="num col-sim">Mô phỏng (SIM64)</th>
+              <th scope="col" class="num col-nuscenes">nuScenes (32 tia)</th>
+            </tr>
+          </thead>
+          <tbody id="compare-body"></tbody>
+        </table>
+      </div>
+      <p id="compare-footnote" class="compare-footnote muted small"></p>
+
+      <h3 class="sub-heading">Dự đoán trên LiDAR thật và quy đổi kiểu mô phỏng (4 đoạn lái)</h3>
+      <div class="tbl-wrap">
+        <table id="variant-all-table" class="variant-all-table" aria-label="So sánh dự đoán giữa LiDAR thật và quy đổi kiểu mô phỏng trên cả 4 đoạn lái">
+          <thead>
+            <tr>
+              <th scope="col">Đoạn lái</th>
+              <th scope="col" class="num">Điểm ≤ 60 m (thật / quy đổi)</th>
+              <th scope="col" class="num">P cực đại (thật / quy đổi)</th>
+              <th scope="col" class="num">P trung bình (thật / quy đổi)</th>
+              <th scope="col" class="num">TTA trung vị (thật / quy đổi)</th>
+              <th scope="col" class="num">Cảnh báo</th>
+              <th scope="col" class="num">ADE / FDE 1 s (thật → quy đổi)</th>
+              <th scope="col" class="num">ADE / FDE 3 s (thật → quy đổi)</th>
+            </tr>
+          </thead>
+          <tbody id="variant-all-body"></tbody>
+        </table>
+      </div>
+      <p id="api-notice-note" class="compare-footnote muted small"></p>
+    </section>
+
+    <!-- Section 5: Explicit limitations -->
+    <section id="sec-limits" aria-labelledby="h-limits">
+      <h2 id="h-limits">Giới hạn của phép thử</h2>
+      <div class="limits-grid">
+        <article class="card limit-card">
+          <h3>Hộp vật thể từ nhãn</h3>
+          <p>Đầu vào dùng hộp vật thể lấy từ nhãn của bộ dữ liệu qua gate hình học thay detector tự động (vận tốc tính bằng sai phân nhân quả, không dùng vận tốc GT), nên kết quả lạc quan về phần phát hiện.</p>
+        </article>
+        <article class="card limit-card">
+          <h3>Khác giao thông Việt Nam</h3>
+          <p>Dữ liệu thật được thu ở Đức (Karlsruhe), Mỹ (Boston) và Singapore; cấu trúc đường và mật độ xe máy khác đáng kể so với dữ liệu huấn luyện giao thông Việt Nam.</p>
+        </article>
+        <article class="card limit-card">
+          <h3>Mẫu nhỏ, chưa hiệu chuẩn thực địa</h3>
+          <p>Phép thử chạy trên 4 đoạn lái (2 KITTI, 2 nuScenes; 140 khung mỗi nguồn), không có nhãn va chạm để đo false-alarm hay chứng nhận an toàn trên đường thật.</p>
+        </article>
+        <article class="card limit-card">
+          <h3>Không có vận tốc hướng tâm</h3>
+          <p>LiDAR time-of-flight trong KITTI và nuScenes không đo Doppler; các cờ VN_DOPPLER / VN_DOPPLER4D / VN_POS_NOISE đều tắt, KITTI dùng ego ICP 2D và nuScenes nội suy hộp 2 → 10 Hz.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 6: Attribution & non-commercial licenses -->
+    <footer id="sec-license" class="license-section" aria-labelledby="h-license">
+      <h2 id="h-license">Nguồn dữ liệu và giấy phép</h2>
+      <div class="license-grid">
+        <div class="card license-card">
+          <div class="license-head">
+            <strong>KITTI Vision Benchmark Suite</strong>
+            <span class="pill">CC BY-NC-SA 3.0</span>
+          </div>
+          <p class="small muted">Dữ liệu lái xe thật thu tại Karlsruhe, Đức — Andreas Geiger, Philip Lenz, Christoph Stiller, Raquel Urtasun. Phát hành theo giấy phép <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution-NonCommercial-ShareAlike 3.0</a> — <strong>chỉ dùng phi thương mại</strong>.</p>
+        </div>
+        <div class="card license-card">
+          <div class="license-head">
+            <strong>nuScenes</strong>
+            <span class="pill">CC BY-NC-SA 4.0</span>
+          </div>
+          <p class="small muted">Dữ liệu lái xe thật thu tại Boston (Mỹ) và Singapore — Motional (formerly nuTonomy), Holger Caesar et al. Phát hành theo giấy phép <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution-NonCommercial-ShareAlike 4.0</a> — <strong>chỉ dùng phi thương mại</strong>.</p>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script src="/vdrisafe.io/static/nav.js"></script>
+  <script type="module" src="/vdrisafe.io/static/thuc_te.js?v=2"></script>
+</body>
+</html>
