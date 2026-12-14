@@ -2,8 +2,8 @@
 // Replaces each page's own link row. Local-only pages are hidden on a public server.
 (() => {
   const PAGES = [
-    ['/vdrisafe.io/', 'Trình diễn'], ['https://darwin-layout-pasta-ambassador.trycloudflare.com/annotate', 'Gán nhãn', 1], ['/vdrisafe.io/truc-tiep/', 'Dashcam → 3D/4D'],
-    ['https://darwin-layout-pasta-ambassador.trycloudflare.com/eval', 'Tập test', 1], ['https://darwin-layout-pasta-ambassador.trycloudflare.com/canary', 'Canary', 1], ['https://darwin-layout-pasta-ambassador.trycloudflare.com/pipeline', 'Dữ liệu', 1],
+    ['/vdrisafe.io/', 'Trình diễn'], ['https://legendary-dialog-strikes-howard.trycloudflare.com/annotate', 'Gán nhãn', 1], ['/vdrisafe.io/truc-tiep/', 'Dashcam → 3D/4D'],
+    ['https://legendary-dialog-strikes-howard.trycloudflare.com/eval', 'Tập test', 1], ['https://legendary-dialog-strikes-howard.trycloudflare.com/canary', 'Canary', 1], ['https://legendary-dialog-strikes-howard.trycloudflare.com/pipeline', 'Dữ liệu', 1],
     ['/vdrisafe.io/xu-ly/', 'Cách xe xử lý'],
     ['/vdrisafe.io/dashcam-ca/', 'Ca dashcam'],
   ];

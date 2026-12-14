@@ -1,5 +1,5 @@
 // API host of the demo (the page itself is static on GitHub Pages)
-window.VN_API_ORIGIN = 'https://darwin-layout-pasta-ambassador.trycloudflare.com';
+window.VN_API_ORIGIN = 'https://legendary-dialog-strikes-howard.trycloudflare.com';
 (() => {
   const fix = (u) => {
     const s = u instanceof URL ? u.href : u;
